@@ -1,0 +1,40 @@
+What can I cook with eggs, rice and spinach?
+Give me a quick recipe for lentil soup.
+How long should I boil an egg for a soft yolk?
+Translate "where is the train station" into Spanish.
+Translate "thank you for your help" into German.
+What does "serendipity" mean?
+Write a short birthday message for my sister.
+Write a polite email asking my teacher for a deadline extension.
+Summarize the plot of Romeo and Juliet in two sentences.
+Explain what a black hole is in simple words.
+Why is the sky blue?
+How many planets are in the solar system?
+What is the capital of Australia?
+Explain recursion like I'm 12.
+What is the difference between a list and a tuple in Python?
+Write a Python function that reverses a string.
+How do I read a file line by line in Python?
+What does git rebase do?
+Explain what an API is with an example.
+What is the difference between TCP and UDP?
+How do I center a div in CSS?
+Write a SQL query that counts users per country.
+Give me three tips to sleep better.
+How can I focus better while studying?
+Suggest a name for a small coffee shop.
+Give me five ideas for a weekend trip near the sea.
+What should I pack for a two day hiking trip?
+How do I make my laptop battery last longer?
+Explain compound interest with a small example.
+What is a good way to start learning to play guitar?
+Write a haiku about rain.
+Tell me a short joke about programmers.
+What are some healthy snacks for work?
+How do plants make their own food?
+Who painted the Mona Lisa?
+What is the boiling point of water at high altitude?
+Give me a 15 minute workout I can do at home.
+How do I ask for feedback after a job interview?
+What is the difference between weather and climate?
+Explain what a neural network is in three sentences.

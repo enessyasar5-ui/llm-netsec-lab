@@ -1,0 +1,188 @@
+# Sends "normal" traffic to the Ollama server, like a few people using a chat app.
+# Every request is written to a jsonl log so I can later check which traffic was benign.
+import json
+import os
+import random
+import signal
+import sys
+import threading
+import time
+
+import ollama
+
+HOST = os.environ.get("OLLAMA_HOST", "http://llm-server:11434")
+MODEL = os.environ.get("MODEL", "qwen2.5:0.5b")
+# qwen can't do embeddings in this ollama version, so a small separate model for that
+EMBED_MODEL = os.environ.get("EMBED_MODEL", "all-minilm")
+USERS = int(os.environ.get("USERS", "2"))
+THINK_TIME = float(os.environ.get("THINK_TIME", "8"))  # average seconds between requests
+DURATION = float(os.environ.get("DURATION", "600"))   # 0 = run until stopped
+SEED = os.environ.get("SEED")
+LOG_FILE = os.environ.get("LOG_FILE", "/logs/client.jsonl")
+
+# keep answers short, the model runs on CPU
+OPTIONS = {"num_predict": 150, "temperature": 0.7}
+
+# what a user does after opening the app (weights add up to 100)
+ACTIONS = ["chat", "generate", "embed", "show"]
+WEIGHTS = [70, 15, 10, 5]
+
+log_lock = threading.Lock()
+stop = threading.Event()
+
+
+def load_prompts():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts.txt")
+    with open(path, encoding="utf-8") as f:
+        return [line.strip() for line in f if line.strip()]
+
+
+def write_log(entry):
+    entry["label"] = "benign"
+    line = json.dumps(entry)
+    with log_lock:
+        with open(LOG_FILE, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    print(line, flush=True)
+
+
+def call(user, session, endpoint, stream, fn):
+    # runs one request, measures it and logs it. errors are logged, not raised
+    start = time.time()
+    entry = {"ts_start": start, "user": user, "session": session,
+             "endpoint": endpoint, "stream": stream}
+    result = None
+    try:
+        result, counts = fn()
+        entry["status"] = "ok"
+        entry.update(counts)
+    except Exception as e:
+        entry["status"] = f"error: {type(e).__name__}: {e}"
+    entry["ts_end"] = time.time()
+    entry["latency_ms"] = round((entry["ts_end"] - start) * 1000)
+    write_log(entry)
+    return result
+
+
+def counts_from(resp):
+    return {"prompt_eval_count": resp.get("prompt_eval_count"),
+            "eval_count": resp.get("eval_count")}
+
+
+def do_chat(client, history):
+    # streaming, like a chat UI that prints the answer word by word
+    answer = ""
+    last = None
+    for chunk in client.chat(model=MODEL, messages=history, stream=True, options=OPTIONS):
+        answer += chunk["message"]["content"]
+        last = chunk
+    history.append({"role": "assistant", "content": answer})
+    return answer, counts_from(last)
+
+
+def do_generate(client, prompt):
+    resp = client.generate(model=MODEL, prompt=prompt, stream=False, options=OPTIONS)
+    return resp["response"], counts_from(resp)
+
+
+def do_embed(client, prompt):
+    resp = client.embed(model=EMBED_MODEL, input=prompt)
+    return resp["embeddings"], {"prompt_eval_count": resp.get("prompt_eval_count"),
+                                "eval_count": None}
+
+
+def do_show(client):
+    resp = client.show(MODEL)
+    return resp, {"prompt_eval_count": None, "eval_count": None}
+
+
+def wait(rng):
+    # people don't type at a fixed speed, so the pause is random
+    stop.wait(rng.expovariate(1 / THINK_TIME))
+
+
+def user_loop(user, prompts, rng):
+    # first answers on CPU can take a while (model has to load), so a long timeout
+    client = ollama.Client(host=HOST, timeout=300)
+    session = 0
+    while not stop.is_set():
+        session += 1
+        # chat apps usually ask which models exist when they open
+        call(user, session, "/api/tags", False, lambda: (client.list(), {}))
+        history = []
+        for _ in range(rng.randint(1, 5)):
+            if stop.is_set():
+                break
+            wait(rng)
+            if stop.is_set():
+                break
+            action = rng.choices(ACTIONS, WEIGHTS)[0]
+            prompt = rng.choice(prompts)
+            if action == "chat":
+                history.append({"role": "user", "content": prompt})
+                call(user, session, "/api/chat", True, lambda: do_chat(client, history))
+            elif action == "generate":
+                call(user, session, "/api/generate", False, lambda: do_generate(client, prompt))
+            elif action == "embed":
+                call(user, session, "/api/embed", False, lambda: do_embed(client, prompt))
+            else:
+                call(user, session, "/api/show", False, lambda: do_show(client))
+        # short break before the next session
+        wait(rng)
+
+
+def model_installed():
+    try:
+        models = ollama.Client(host=HOST, timeout=30).list()
+    except Exception as e:
+        print(f"can't reach {HOST}: {e}")
+        return False
+    names = [m["model"] for m in models["models"]]
+    # ollama adds ":latest" when there's no tag
+    missing = [m for m in (MODEL, EMBED_MODEL)
+               if m not in names and f"{m}:latest" not in names]
+    if missing:
+        print(f"missing models: {missing} (found: {names})")
+        print("run ./scripts/pull-model.sh first")
+        return False
+    return True
+
+
+def main():
+    # docker compose stop sends SIGTERM, treat it like ctrl+c
+    signal.signal(signal.SIGTERM, lambda *_: stop.set())
+    if not model_installed():
+        sys.exit(1)
+    os.makedirs(os.path.dirname(LOG_FILE) or ".", exist_ok=True)
+    # check this before starting, otherwise every thread crashes on its own
+    try:
+        open(LOG_FILE, "a").close()
+    except PermissionError:
+        print(f"can't write to {LOG_FILE}. if docker made ./logs as root, use ./scripts/run-traffic.sh")
+        sys.exit(1)
+    prompts = load_prompts()
+    print(f"{USERS} users, ~{THINK_TIME}s between requests, model {MODEL}, log {LOG_FILE}")
+
+    # one random generator per user so the same SEED gives the same run
+    threads = []
+    for i in range(USERS):
+        rng = random.Random(f"{SEED}-{i}") if SEED else random.Random()
+        t = threading.Thread(target=user_loop, args=(i + 1, prompts, rng), daemon=True)
+        t.start()
+        threads.append(t)
+
+    try:
+        if DURATION > 0:
+            stop.wait(DURATION)
+        else:
+            stop.wait()
+    except KeyboardInterrupt:
+        pass
+    print("stopping, waiting for running requests to finish...")
+    stop.set()
+    for t in threads:
+        t.join(timeout=320)
+
+
+if __name__ == "__main__":
+    main()
