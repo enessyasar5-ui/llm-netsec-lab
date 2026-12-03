@@ -1,0 +1,5 @@
+.env
+*.pcap
+logs/
+__pycache__/
+.venv/

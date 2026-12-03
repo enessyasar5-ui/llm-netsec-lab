@@ -38,12 +38,24 @@ attacker --attack scripts--->       |
 Goal: v1 by mid-January 2027.
 
 - [x] repo + this README
-- [ ] get Ollama running in Docker
+- [x] get Ollama running in Docker
 - [ ] client with normal traffic
 - [ ] attacker container + first attacks
 - [ ] Suricata + rules
 - [ ] run everything and write down what got detected and what didn't
 - [ ] write up the results
+
+## Running it
+
+You need Docker (I use Docker Desktop with WSL 2). No GPU needed, the model runs on CPU.
+
+```bash
+docker compose up -d          # start the server
+./scripts/pull-model.sh       # download the model (once, ~400 MB)
+./scripts/smoke-test.sh       # check that it answers
+```
+
+The server's port is only published on `127.0.0.1`, so only my own machine can reach it. Stop everything with `docker compose down`.
 
 ## Note
 

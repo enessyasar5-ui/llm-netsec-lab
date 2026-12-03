@@ -1,0 +1,25 @@
+services:
+  llm-server:
+    image: ollama/ollama:0.40.19
+    container_name: llm-server
+    # only reachable from my own machine, not from the rest of my wifi
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    networks:
+      - lab
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  lab:
+    name: llm-lab
+    driver: bridge
+
+volumes:
+  # keeps downloaded models so I don't re-download them every time
+  ollama-models:
