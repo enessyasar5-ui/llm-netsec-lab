@@ -37,6 +37,24 @@ services:
     networks:
       - lab
 
+  # the attacker. only starts with: docker compose --profile attack up attacker
+  attacker:
+    build: ./attacker
+    container_name: attacker
+    profiles: ["attack"]
+    depends_on:
+      llm-server:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://llm-server:11434
+      ATTACK: ${ATTACK:-recon}
+      SEED: ${SEED:-}
+      LOG_FILE: /logs/attacker.jsonl
+    volumes:
+      - ./logs:/logs
+    networks:
+      - lab
+
 networks:
   lab:
     name: llm-lab
