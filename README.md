@@ -39,7 +39,7 @@ Goal: v1 by mid-January 2027.
 
 - [x] repo + this README
 - [x] get Ollama running in Docker
-- [ ] client with normal traffic
+- [x] client with normal traffic
 - [ ] attacker container + first attacks
 - [ ] Suricata + rules
 - [ ] run everything and write down what got detected and what didn't
@@ -51,9 +51,12 @@ You need Docker (I use Docker Desktop with WSL 2). No GPU needed, the model runs
 
 ```bash
 docker compose up -d          # start the server
-./scripts/pull-model.sh       # download the model (once, ~400 MB)
+./scripts/pull-model.sh       # download the models (once, ~450 MB)
 ./scripts/smoke-test.sh       # check that it answers
+./scripts/run-traffic.sh      # normal users chatting for 10 minutes
 ```
+
+The client in `client/` acts like a couple of people using a chat app through the official `ollama` Python library: it lists the models, chats (streaming), sometimes calls generate, embed or show, and waits a random time between requests. Every request goes into `logs/client.jsonl` with the label `benign`, so later I can check if Suricata alerted on normal traffic. You can change it with env vars, e.g. `DURATION=300 USERS=3 SEED=1 ./scripts/run-traffic.sh` (same SEED = same run).
 
 The server's port is only published on `127.0.0.1`, so only my own machine can reach it. Stop everything with `docker compose down`.
 
