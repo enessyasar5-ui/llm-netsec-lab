@@ -15,6 +15,28 @@ services:
       timeout: 5s
       retries: 5
 
+  # normal users. only starts with: docker compose --profile traffic up client
+  client:
+    build: ./client
+    container_name: client
+    profiles: ["traffic"]
+    depends_on:
+      llm-server:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://llm-server:11434
+      MODEL: ${MODEL:-qwen2.5:0.5b}
+      EMBED_MODEL: ${EMBED_MODEL:-all-minilm}
+      USERS: ${USERS:-2}
+      THINK_TIME: ${THINK_TIME:-8}
+      DURATION: ${DURATION:-600}
+      SEED: ${SEED:-}
+      LOG_FILE: /logs/client.jsonl
+    volumes:
+      - ./logs:/logs
+    networks:
+      - lab
+
 networks:
   lab:
     name: llm-lab
