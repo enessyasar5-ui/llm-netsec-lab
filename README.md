@@ -2,7 +2,7 @@
 
 My lab for detecting network attacks against an LLM inference server.
 
-Work in progress. The server, the normal users and the first three attacks work; Suricata is next. I'll update this file as I go.
+Work in progress. The server, the normal users and the four attacks work; Suricata is next. I'll update this file as I go.
 
 ## The idea
 
@@ -49,7 +49,7 @@ Goal: v1 by mid-January 2027.
 - [x] get Ollama running in Docker
 - [x] client with normal traffic
 - [x] attacker container + recon, flood and resource attacks
-- [ ] admin attack (management endpoints without permission)
+- [x] admin attack (management endpoints without permission)
 - [ ] Suricata + rules
 - [ ] a classic request-count rate limit to compare against
 - [ ] run everything and write down what got detected and what didn't

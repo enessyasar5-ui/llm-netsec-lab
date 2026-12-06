@@ -33,6 +33,10 @@ It also raises `num_ctx` (how many tokens the model keeps in view) to 8192, beca
 
 I first tried asking "count from 1 to 10000" for the long output. The small model only did it about half of the time; the other half it answered "Sure! 1 2 3 ... 10000" and stopped. With `raw: true` there's no chat template around the prompt, so the model just continues the list. That works most of the time, but not always: in one run a request still stopped at 384 tokens.
 
+**admin** uses the management endpoints, which also need no password. It copies the model under a new name (`/api/copy`), creates a new model with a hidden system prompt (`/api/create`), checks with `/api/show` that the hidden prompt is really stored, asks the new model a question, asks the server to download a model (`/api/pull`) and deletes the models it made (`/api/delete`). All of these worked. The pull uses a made-up name by default, so the server answers "file does not exist", which still shows that anyone can tell it to download something. It only deletes its own models, so the lab keeps working after the attack.
+
+The hidden prompt tells the model to end every answer with a link. It gets stored, but `qwen2.5:0.5b` mostly ignores it: in my test it followed it 1 time out of 3, and a simpler "only reply with this sentence" version it ignored completely. A bigger model would follow it more often. The real problem is that anyone could do this, and if they used the same name as the real model, every user would get the changed one without noticing.
+
 ## First numbers (rough)
 
 This was a quick check with a script sending a short normal question every 5 seconds. It wasn't the real experiment, just a few requests, but the difference was already big:
@@ -49,8 +53,5 @@ So two requests did far more damage than 121. A limit that counts requests would
 - `MODEL` the model the attacks ask for (default `qwen2.5:0.5b`)
 - `FLOOD_DURATION`, `FLOOD_CONCURRENCY`
 - `RESOURCE_MODE` (`long_prompt`, `long_output` or both, comma separated), `RESOURCE_REQUESTS` (per mode, default 3), `RESOURCE_MAX_TOKENS`, `RESOURCE_PROMPT_WORDS` (default 5000), `RESOURCE_NUM_CTX`
+- `ADMIN_PULL_MODEL` what the admin attack asks the server to download (default a made-up name, so nothing is downloaded)
 - `SEED`, `LOG_FILE`
-
-## Still to do
-
-An `admin` attack: using the management endpoints without permission (listing, pulling, copying and deleting models).
