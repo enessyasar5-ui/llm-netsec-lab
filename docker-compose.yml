@@ -48,6 +48,9 @@ services:
     environment:
       OLLAMA_HOST: http://llm-server:11434
       ATTACK: ${ATTACK:-recon}
+      MODEL: ${MODEL:-qwen2.5:0.5b}
+      FLOOD_DURATION: ${FLOOD_DURATION:-60}
+      FLOOD_CONCURRENCY: ${FLOOD_CONCURRENCY:-20}
       SEED: ${SEED:-}
       LOG_FILE: /logs/attacker.jsonl
     volumes:
