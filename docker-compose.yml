@@ -59,7 +59,7 @@ services:
   # suricata listens on the lab network's bridge, like a mirror port on a switch,
   # so it sees every container talking to every other one
   sensor:
-    image: jasonish/suricata:7.0.10
+    image: jasonish/suricata:8.0.8
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
