@@ -46,6 +46,21 @@ services:
       front:
         ipv4_address: 172.28.0.30
 
+  # the monitoring profile works here too, but grafana's port can't be published
+  # from an internal network, so the dashboard is only useful in the normal mode
+  exporter:
+    networks: !override
+      front:
+        ipv4_address: 172.28.0.40
+  prometheus:
+    networks: !override
+      front:
+        ipv4_address: 172.28.0.41
+  grafana:
+    networks: !override
+      front:
+        ipv4_address: 172.28.0.42
+
 networks:
   lab: !reset null
   front:

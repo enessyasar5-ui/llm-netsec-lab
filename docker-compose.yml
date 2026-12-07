@@ -165,6 +165,72 @@ services:
     volumes:
       - .:/work
 
+  # ---- optional live dashboard: ./scripts/start-monitoring.sh ----
+  # exporter turns the nginx and suricata logs into numbers, prometheus stores
+  # them, grafana draws them on http://127.0.0.1:3000
+
+  exporter:
+    build: ./monitoring/exporter
+    profiles: ["monitoring"]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
+    mem_limit: 64m
+    environment:
+      LOG_DIR: /logs
+    volumes:
+      - ${LOG_DIR:-./logs}:/logs:ro
+    networks:
+      lab:
+        ipv4_address: 172.28.0.40
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    profiles: ["monitoring"]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      # metrics are only kept while it runs; owned by prometheus' user (nobody)
+      - /prometheus:uid=65534,gid=65534
+    mem_limit: 256m
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      lab:
+        ipv4_address: 172.28.0.41
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    profiles: ["monitoring"]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    # not read-only: grafana copies its plugins into its data folder and runs
+    # them from there. 256m wasn't enough, it got killed.
+    mem_limit: 512m
+    environment:
+      # read-only dashboard without a login. Logging in is switched off
+      # completely, so there's no admin password sitting in this repo.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/lab.json
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+    networks:
+      lab:
+        ipv4_address: 172.28.0.42
+
 networks:
   lab:
     name: llm-lab
