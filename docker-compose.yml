@@ -1,6 +1,6 @@
 services:
   llm-server:
-    image: ollama/ollama:0.40.19
+    image: ollama/ollama:0.40.20
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
