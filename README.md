@@ -2,7 +2,7 @@
 
 My lab for detecting network attacks against an LLM inference server.
 
-Work in progress. The server, the normal users and the four attacks work; Suricata is next. I'll update this file as I go.
+Work in progress, but the main parts run: the server, normal users, four attacks, Suricata with my own rules, a classic rate limit, and a first full round of experiments. Results are in [results/RESULTS.md](results/RESULTS.md).
 
 ## The idea
 
@@ -23,23 +23,32 @@ I'm not looking at prompt injection or jailbreaks here. That's a different topic
 Everything runs in Docker on my laptop (Windows + WSL), on a separate Docker network:
 
 ```
-client   --normal requests-->  llm-server (Ollama, small model)
-attacker --attack scripts--->       |
-                                 sensor (Suricata) -> alerts
+client   --normal requests-->  ratelimit (nginx) --> llm-server (Ollama, small model)
+attacker --attack scripts--->      (optional)
+          \___________ all of it seen by: sensor (Suricata) -> alerts
 ```
 
 - **llm-server**: Ollama running a small model on CPU
 - **client**: a script that sends normal requests, so I have something to compare against
-- **attacker**: one script for each attack
-- **sensor** (not built yet): Suricata with my own rules. It shares the llm-server's network so it sees the same traffic
+- **attacker**: one script for each attack (recon, admin, flood, resource)
+- **ratelimit**: nginx in front of Ollama, max 60 requests per minute per IP. Clients use it when `TARGET=http://ratelimit:8080`, otherwise they go to Ollama directly
+- **sensor**: Suricata with my own rules, listening on the Docker network's bridge so it sees every container
 
-Each folder has its own README that explains what's in it and why: [client](client/README.md), [attacker](attacker/README.md), [scripts](scripts/README.md).
+Each folder has its own README that explains what's in it and why: [client](client/README.md), [attacker](attacker/README.md), [sensor](sensor/README.md), [ratelimit](ratelimit/README.md), [scripts](scripts/README.md).
 
-## What I've seen so far
+## What I found
 
-On an LLM server the cost of a request depends on how many tokens it has to read and write, not on how many requests come in. A first quick test already showed this: 121 short requests in 20 seconds slowed things down a bit, but just 2 requests with a ~5000 token prompt made a normal short question wait 34 and 49 seconds instead of 0.3. Details in the [attacker README](attacker/README.md#first-numbers-rough).
+On an LLM server the cost of a request depends on how many tokens it has to read and write, not on how many requests come in. The experiments show what that means for the classic tools:
 
-That's why I want to measure two things: how much classic tools (Suricata, and a normal "N requests per minute" rate limit) catch, and what they miss. After v1, the next step is trying my own fix for what they miss: a gate in front of the model that decides by token cost instead of request count.
+- **4 expensive requests** made a normal chat request take about **2 minutes instead of 3 seconds**. The rate limit let all 4 through, because 4 requests is nothing for a rule that counts requests.
+- A flood of **349 cheap requests** burned about as many tokens as those 4 requests. Against that the rate limit did help: it rejected 26,022 requests and the users' median went from 13.5 s to 8.0 s.
+- **Suricata** flagged every attack and never alerted on the normal users. It could even see the expensive requests (huge body, asking for 2000 tokens), because Ollama speaks plain HTTP. But the alert came 15 seconds or more after the request started, sometimes only when it was already finished, and an IDS doesn't block anything anyway.
+
+![latency](results/latency.png)
+
+The details, all the numbers and the limits of these results are in [results/RESULTS.md](results/RESULTS.md).
+
+So the classic tools either count the wrong thing (requests instead of tokens) or see the right thing too late. The next step after v1 is my own fix for that: a gate in front of the model that estimates what a request will cost **before** it runs and can refuse it.
 
 ## Plan
 
@@ -50,26 +59,31 @@ Goal: v1 by mid-January 2027.
 - [x] client with normal traffic
 - [x] attacker container + recon, flood and resource attacks
 - [x] admin attack (management endpoints without permission)
-- [ ] Suricata + rules
-- [ ] a classic request-count rate limit to compare against
-- [ ] run everything and write down what got detected and what didn't
-- [ ] write up the results
+- [x] Suricata + rules
+- [x] a classic request-count rate limit to compare against
+- [x] run everything and write down what got detected and what didn't
+- [x] first write-up of the results
+- [ ] more runs per scenario and a bigger model (qwen2.5:1.5b) to check the numbers hold
+- [ ] after v1: the token-aware gate
 
 ## Running it
 
 You need Docker (I use Docker Desktop with WSL 2). No GPU needed, the model runs on CPU.
 
 ```bash
-docker compose up -d          # start the server
+./scripts/start-lab.sh        # start ollama, the rate limit and suricata
 ./scripts/pull-model.sh       # download the models (once, ~450 MB)
 ./scripts/smoke-test.sh       # check that it answers
 ./scripts/run-traffic.sh      # normal users chatting for 10 minutes
 ATTACK=all ./scripts/run-attack.sh   # run every attack
+
+./scripts/run-experiments.sh  # all six experiment runs, ~40 minutes
+./scripts/analyze.sh          # tables and charts in results/
 ```
 
-Normal traffic is logged to `logs/client.jsonl` with the label `benign`, attacks to `logs/attacker.jsonl` with the label `attack`. The settings for both are in the folder READMEs.
+Normal traffic is logged to `logs/client.jsonl` with the label `benign`, attacks to `logs/attacker.jsonl` with the label `attack`, Suricata's alerts to `logs/suricata/eve.json` and nginx to `logs/nginx/access.jsonl`. The settings are in the folder READMEs.
 
-The server's port is only published on `127.0.0.1`, so only my own machine can reach it. Stop everything with `docker compose down`.
+Ollama's port is only published on `127.0.0.1`, so only my own machine can reach it. Stop everything with `docker compose down`.
 
 ## Note
 

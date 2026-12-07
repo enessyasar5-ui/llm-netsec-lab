@@ -1,0 +1,250 @@
+[
+  {
+    "name": "baseline-direct",
+    "scenario": "baseline",
+    "target": "direct",
+    "client_before": {
+      "requests": 7,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 3.64,
+      "latency_p95_s": 7.12,
+      "latency_max_s": 7.12,
+      "ttft_p50_s": 0.12,
+      "ttft_p95_s": 1.05
+    },
+    "client_during": {
+      "requests": 28,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 3.07,
+      "latency_p95_s": 3.5,
+      "latency_max_s": 7.36,
+      "ttft_p50_s": 0.12,
+      "ttft_p95_s": 0.27
+    },
+    "attacker": {
+      "requests": 0,
+      "ok": 0,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 0
+    },
+    "suricata": {
+      "alerts_raw": 0,
+      "alerts_on_attacker": 0,
+      "false_alarms_on_users": 0,
+      "first_alert_after_s": null,
+      "by_signature": {}
+    }
+  },
+  {
+    "name": "flood-direct",
+    "scenario": "flood",
+    "target": "direct",
+    "client_before": {
+      "requests": 7,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 3.38,
+      "latency_p95_s": 5.58,
+      "latency_max_s": 5.58,
+      "ttft_p50_s": 0.11,
+      "ttft_p95_s": 0.19
+    },
+    "client_during": {
+      "requests": 15,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 13.46,
+      "latency_p95_s": 19.62,
+      "latency_max_s": 19.62,
+      "ttft_p50_s": 11.33,
+      "ttft_p95_s": 13.72
+    },
+    "attacker": {
+      "requests": 349,
+      "ok": 349,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 14236
+    },
+    "suricata": {
+      "alerts_raw": 1,
+      "alerts_on_attacker": 1,
+      "false_alarms_on_users": 0,
+      "first_alert_after_s": 2.35,
+      "by_signature": {
+        "LAB flood: many generate/chat requests from one source": 1
+      }
+    }
+  },
+  {
+    "name": "resource-direct",
+    "scenario": "resource",
+    "target": "direct",
+    "client_before": {
+      "requests": 7,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 3.28,
+      "latency_p95_s": 5.55,
+      "latency_max_s": 5.55,
+      "ttft_p50_s": 0.11,
+      "ttft_p95_s": 0.18
+    },
+    "client_during": {
+      "requests": 4,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 129.87,
+      "latency_p95_s": 161.9,
+      "latency_max_s": 161.9,
+      "ttft_p50_s": 123.92,
+      "ttft_p95_s": 156.07
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 16262
+    },
+    "suricata": {
+      "alerts_raw": 12,
+      "alerts_on_attacker": 12,
+      "false_alarms_on_users": 0,
+      "first_alert_after_s": 15.19,
+      "by_signature": {
+        "LAB cost: very large request body (long prompt)": 2,
+        "LAB cost: asks for a very long answer (1000+ tokens)": 4,
+        "LAB cost: client sets num_ctx (bigger context)": 4,
+        "LAB cost: raw mode prompt (no chat template)": 2
+      }
+    }
+  },
+  {
+    "name": "baseline-ratelimit",
+    "scenario": "baseline",
+    "target": "ratelimit",
+    "client_before": {
+      "requests": 7,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 3.8,
+      "latency_p95_s": 5.56,
+      "latency_max_s": 5.56,
+      "ttft_p50_s": 0.13,
+      "ttft_p95_s": 1.07
+    },
+    "client_during": {
+      "requests": 28,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 3.16,
+      "latency_p95_s": 5.97,
+      "latency_max_s": 7.1,
+      "ttft_p50_s": 0.12,
+      "ttft_p95_s": 2.74
+    },
+    "attacker": {
+      "requests": 0,
+      "ok": 0,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 0
+    },
+    "suricata": {
+      "alerts_raw": 0,
+      "alerts_on_attacker": 0,
+      "false_alarms_on_users": 0,
+      "first_alert_after_s": null,
+      "by_signature": {}
+    }
+  },
+  {
+    "name": "flood-ratelimit",
+    "scenario": "flood",
+    "target": "ratelimit",
+    "client_before": {
+      "requests": 7,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 3.4,
+      "latency_p95_s": 5.59,
+      "latency_max_s": 5.59,
+      "ttft_p50_s": 0.11,
+      "ttft_p95_s": 0.19
+    },
+    "client_during": {
+      "requests": 17,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 7.97,
+      "latency_p95_s": 19.22,
+      "latency_max_s": 19.22,
+      "ttft_p50_s": 3.63,
+      "ttft_p95_s": 11.73
+    },
+    "attacker": {
+      "requests": 26223,
+      "ok": 201,
+      "rate_limited": 26022,
+      "other_errors": 0,
+      "tokens": 8197
+    },
+    "suricata": {
+      "alerts_raw": 19,
+      "alerts_on_attacker": 18,
+      "false_alarms_on_users": 0,
+      "first_alert_after_s": 0.56,
+      "by_signature": {
+        "LAB flood: many generate/chat requests from one source": 18
+      }
+    }
+  },
+  {
+    "name": "resource-ratelimit",
+    "scenario": "resource",
+    "target": "ratelimit",
+    "client_before": {
+      "requests": 7,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 3.11,
+      "latency_p95_s": 5.71,
+      "latency_max_s": 5.71,
+      "ttft_p50_s": 0.11,
+      "ttft_p95_s": 0.16
+    },
+    "client_during": {
+      "requests": 4,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 107.15,
+      "latency_p95_s": 109.82,
+      "latency_max_s": 109.82,
+      "ttft_p50_s": 101.54,
+      "ttft_p95_s": 106.13
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 15375
+    },
+    "suricata": {
+      "alerts_raw": 24,
+      "alerts_on_attacker": 12,
+      "false_alarms_on_users": 0,
+      "first_alert_after_s": 106.17,
+      "by_signature": {
+        "LAB cost: very large request body (long prompt)": 2,
+        "LAB cost: asks for a very long answer (1000+ tokens)": 4,
+        "LAB cost: client sets num_ctx (bigger context)": 4,
+        "LAB cost: raw mode prompt (no chat template)": 2
+      }
+    }
+  }
+]
