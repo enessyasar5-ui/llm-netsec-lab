@@ -85,6 +85,22 @@ Normal traffic is logged to `logs/client.jsonl` with the label `benign`, attacks
 
 Ollama's port is only published on `127.0.0.1`, so only my own machine can reach it. Stop everything with `docker compose down`.
 
+## Hardening and secure mode
+
+Every container runs with as little as possible: all Linux capabilities dropped (`cap_drop: ALL`) and only the ones a service really needs added back, `no-new-privileges`, read-only file systems where the program doesn't need to write (client, attacker, nginx, analysis), and memory limits so the lab can't eat my laptop's RAM. Nothing runs as root except Ollama itself, and even Ollama has no capabilities. Suricata needs a few capabilities at start to switch to its own user and keeps only the three it needs for capturing packets (`NET_ADMIN`, `NET_RAW`, `SYS_NICE`); I checked that in `/proc/1/status` inside the container.
+
+nginx also only lets through the endpoints a chat app needs (`/api/chat`, `/api/generate`, `/api/embed`, `/api/tags`, `/api/show` and the OpenAI-style `/v1/...` ones). Copy, create, delete, pull, push, version and ps get `403`. When I ran the admin attack through nginx, every one of its management requests was rejected.
+
+There's also a **secure mode** (`docker-compose.secure.yml`) that splits the network in two:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.secure.yml up -d --wait
+```
+
+Users, attacker and nginx are on a `front` network, Ollama is on a `back` network, and only nginx is on both. Both networks are internal (no internet), and Ollama's port isn't published on my machine anymore. I tested it: from the attacker container, `llm-server:11434` doesn't even resolve, its IP isn't reachable, the internet isn't reachable, and only `ratelimit:8080` works. Suricata then listens on both bridges.
+
+Because the back network has no internet, models have to be pulled once in the normal mode. And the experiments were run in the normal mode, because the "no rate limit" runs need the users to reach Ollama directly. The hardening settings and the endpoint allowlist were added after the experiments; they don't touch the chat/generate path the experiments measured.
+
 ## Note
 
 The attack scripts are only meant for this lab, against my own containers.

@@ -18,6 +18,10 @@ Clients use it when `TARGET=http://ratelimit:8080`, otherwise they talk to Ollam
 TARGET=http://ratelimit:8080 ATTACK=flood ./scripts/run-attack.sh
 ```
 
+## Endpoint allowlist
+
+Added after the first experiments: nginx only forwards the endpoints a chat app uses (`/api/chat`, `/api/generate`, `/api/embed`, `/api/tags`, `/api/show` and the `/v1/...` OpenAI-style ones). Everything else gets `403` and never reaches Ollama. That's the classic answer to the admin attack: in a test through nginx, copy, create, delete, pull, version, ps and `/` were all rejected, while the normal users didn't notice anything. It doesn't change the experiment results, since flood and resource only use `/api/generate`.
+
 ## Limits
 
 The rate is per IP. All normal users in my client share one container, so for nginx they're one IP. That's fine here (they're far below 60/min together), but it's the usual problem with IP-based limits: people behind the same NAT share a limit, and an attacker with many IPs gets many limits.
