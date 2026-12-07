@@ -1,0 +1,19 @@
+# Dependabot opens a pull request when one of my pinned versions gets an update.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directories: ["/client", "/attacker", "/analysis"]
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directories: ["/client", "/attacker", "/analysis"]
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: "/"
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

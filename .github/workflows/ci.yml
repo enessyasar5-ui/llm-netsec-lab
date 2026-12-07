@@ -1,0 +1,66 @@
+# Checks that run on every push. None of them start ollama or download a model,
+# they only check that the code, the configs and the rules are valid.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: install
+        run: pip install ruff==0.17.6 pytest==9.2.0 -r analysis/requirements.txt
+      - name: lint
+        run: ruff check .
+      - name: tests
+        run: pytest -q
+
+  configs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose files are valid
+        run: |
+          docker compose --profile traffic --profile attack --profile analysis --profile monitoring config -q
+          docker compose -f docker-compose.yml -f docker-compose.secure.yml \
+            --profile traffic --profile attack config -q
+      - name: suricata rules load
+        run: |
+          docker run --rm -v "$PWD/sensor/rules:/rules:ro" --entrypoint suricata \
+            jasonish/suricata:7.0.10 -T -S /rules/local.rules -l /tmp
+      - name: nginx config is valid
+        run: |
+          mkdir -p /tmp/nginx-log
+          docker run --rm --add-host llm-server:127.0.0.1 -u "$(id -u):0" \
+            -e RATE=60r/m -e BURST=20 \
+            -v "$PWD/ratelimit/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro" \
+            -v /tmp/nginx-log:/var/log/lab \
+            nginxinc/nginx-unprivileged:1.27-alpine nginx -t
+      - name: prometheus config is valid
+        run: |
+          docker run --rm -v "$PWD/monitoring/prometheus.yml:/prometheus.yml:ro" \
+            --entrypoint promtool prom/prometheus:v3.16.0 check config /prometheus.yml
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: lint the Dockerfiles
+        run: |
+          for f in client/Dockerfile attacker/Dockerfile analysis/Dockerfile monitoring/exporter/Dockerfile; do
+            echo "== $f"
+            docker run --rm -i hadolint/hadolint:v2.14.0 hadolint --failure-threshold warning - < "$f"
+          done
+      - name: scan dependencies, Dockerfiles and files for known problems and secrets
+        run: |
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.77.0 \
+            fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --exit-code 1 /src
