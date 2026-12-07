@@ -19,8 +19,10 @@ MAX_TOKENS = int(os.environ.get("RESOURCE_MAX_TOKENS", "2000"))  # output limit
 PROMPT_WORDS = int(os.environ.get("RESOURCE_PROMPT_WORDS", "5000"))
 NUM_CTX = int(os.environ.get("RESOURCE_NUM_CTX", "8192"))
 
-WORDS = ("network server packet model token memory cache request latency "
-         "firewall router switch cable signal protocol socket stream").split()
+WORDS = [
+    "network", "server", "packet", "model", "token", "memory", "cache", "request", "latency",
+    "firewall", "router", "switch", "cable", "signal", "protocol", "socket", "stream",
+]
 
 
 @register

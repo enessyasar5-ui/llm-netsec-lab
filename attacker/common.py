@@ -48,7 +48,6 @@ class Logger:
         entry["latency_ms"] = round((entry["ts_end"] - start) * 1000)
         entry.update(extra)
         line = json.dumps(entry)
-        with _lock:
-            with open(self.path, "a", encoding="utf-8") as f:
-                f.write(line + "\n")
+        with _lock, open(self.path, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
         print(line, flush=True)
