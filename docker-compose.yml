@@ -23,7 +23,7 @@ services:
   # classic rate limit: nginx in front of ollama, max N requests per minute per IP.
   # clients go through it when TARGET=http://ratelimit:8080
   ratelimit:
-    image: nginxinc/nginx-unprivileged:1.27-alpine
+    image: nginxinc/nginx-unprivileged:1.31-alpine
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
