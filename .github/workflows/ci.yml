@@ -13,8 +13,8 @@ jobs:
   python:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: install
@@ -27,7 +27,7 @@ jobs:
   configs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: docker compose files are valid
         run: |
           docker compose --profile traffic --profile attack --profile analysis --profile monitoring config -q
@@ -53,7 +53,7 @@ jobs:
   security:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: lint the Dockerfiles
         run: |
           for f in client/Dockerfile attacker/Dockerfile analysis/Dockerfile monitoring/exporter/Dockerfile; do
