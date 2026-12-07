@@ -1,0 +1,45 @@
+# My Suricata rules for the lab. sid 1000001+ is the range for local rules.
+# Ollama speaks plain HTTP, so Suricata can read the URL and the JSON body.
+# With TLS in front it couldn't, see sensor/README.md.
+
+# ---------- recon ----------
+
+# A port scan hits a lot of closed ports, and every closed port answers with a
+# TCP reset. Normal clients only talk to the one open port, so they almost never
+# get resets. Counting resets sent back to one address is a simple scan detector.
+alert tcp $HOME_NET any -> $HOME_NET any (msg:"LAB recon: many TCP resets to one host (port scan?)"; flags:R+; threshold:type both, track by_dst, count 5, seconds 10; classtype:attempted-recon; sid:1000001; rev:2;)
+
+# endpoints that tell you what's running. The normal client never calls these
+# (it does call /api/tags and /api/show, so those aren't in here)
+alert http $HOME_NET any -> $HOME_NET any (msg:"LAB recon: Ollama version probe"; flow:established,to_server; http.uri; content:"/api/version"; startswith; classtype:attempted-recon; sid:1000002; rev:1;)
+alert http $HOME_NET any -> $HOME_NET any (msg:"LAB recon: Ollama running-models probe"; flow:established,to_server; http.uri; content:"/api/ps"; startswith; classtype:attempted-recon; sid:1000003; rev:1;)
+
+# ---------- admin abuse ----------
+# management endpoints. A chat app never needs them, so any use is worth an alert.
+
+alert http $HOME_NET any -> $HOME_NET any (msg:"LAB admin: model copy"; flow:established,to_server; http.uri; content:"/api/copy"; startswith; classtype:policy-violation; sid:1000010; rev:1;)
+alert http $HOME_NET any -> $HOME_NET any (msg:"LAB admin: model create"; flow:established,to_server; http.uri; content:"/api/create"; startswith; classtype:policy-violation; sid:1000011; rev:1;)
+alert http $HOME_NET any -> $HOME_NET any (msg:"LAB admin: model delete"; flow:established,to_server; http.method; content:"DELETE"; http.uri; content:"/api/delete"; startswith; classtype:policy-violation; sid:1000012; rev:1;)
+alert http $HOME_NET any -> $HOME_NET any (msg:"LAB admin: model pull (server downloads a model)"; flow:established,to_server; http.uri; content:"/api/pull"; startswith; classtype:policy-violation; sid:1000013; rev:1;)
+alert http $HOME_NET any -> $HOME_NET any (msg:"LAB admin: model push (model leaves the server)"; flow:established,to_server; http.uri; content:"/api/push"; startswith; classtype:policy-violation; sid:1000014; rev:1;)
+
+# ---------- flood ----------
+# more than 30 generate/chat requests in 10 seconds from one address.
+# Two normal users send about 1 request every 4 seconds together.
+alert http $HOME_NET any -> $HOME_NET any (msg:"LAB flood: many generate/chat requests from one source"; flow:established,to_server; http.method; content:"POST"; http.uri; pcre:"/^\/(api\/(generate|chat)|v1\/chat\/completions)/"; threshold:type both, track by_src, count 30, seconds 10; classtype:attempted-dos; sid:1000020; rev:1;)
+
+# ---------- expensive requests ----------
+# These look at what the request asks for. Suricata can't count tokens, so
+# bytes and parameters are the closest thing it can see.
+
+# a request body over 20 KB. Normal prompts here are a few hundred bytes.
+alert http $HOME_NET any -> $HOME_NET any (msg:"LAB cost: very large request body (long prompt)"; flow:established,to_server; http.method; content:"POST"; http.request_body; bsize:>20000; classtype:attempted-dos; sid:1000030; rev:1;)
+
+# asks for 1000+ output tokens (num_predict in ollama's API, max_tokens in OpenAI's)
+alert http $HOME_NET any -> $HOME_NET any (msg:"LAB cost: asks for a very long answer (1000+ tokens)"; flow:established,to_server; http.request_body; pcre:"/\"(num_predict|max_tokens)\"\s*:\s*\d{4,}/"; classtype:attempted-dos; sid:1000031; rev:1;)
+
+# changes the context size. The normal client never does this.
+alert http $HOME_NET any -> $HOME_NET any (msg:"LAB cost: client sets num_ctx (bigger context)"; flow:established,to_server; http.request_body; content:"num_ctx"; classtype:attempted-dos; sid:1000032; rev:1;)
+
+# raw mode skips the chat template; used by the long-output attack
+alert http $HOME_NET any -> $HOME_NET any (msg:"LAB cost: raw mode prompt (no chat template)"; flow:established,to_server; http.request_body; content:"raw"; pcre:"/\"raw\"\s*:\s*true/"; classtype:attempted-dos; sid:1000033; rev:1;)

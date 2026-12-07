@@ -40,9 +40,8 @@ def load_prompts():
 def write_log(entry):
     entry["label"] = "benign"
     line = json.dumps(entry)
-    with log_lock:
-        with open(LOG_FILE, "a", encoding="utf-8") as f:
-            f.write(line + "\n")
+    with log_lock, open(LOG_FILE, "a", encoding="utf-8") as f:
+        f.write(line + "\n")
     print(line, flush=True)
 
 
@@ -58,6 +57,8 @@ def call(user, session, endpoint, stream, fn):
         entry.update(counts)
     except Exception as e:
         entry["status"] = f"error: {type(e).__name__}: {e}"
+        # e.g. 429 when the rate limit says no
+        entry["http_status"] = getattr(e, "status_code", None)
     entry["ts_end"] = time.time()
     entry["latency_ms"] = round((entry["ts_end"] - start) * 1000)
     write_log(entry)
@@ -73,11 +74,19 @@ def do_chat(client, history):
     # streaming, like a chat UI that prints the answer word by word
     answer = ""
     last = None
+    start = time.time()
+    ttft = None
     for chunk in client.chat(model=MODEL, messages=history, stream=True, options=OPTIONS):
-        answer += chunk["message"]["content"]
+        piece = chunk["message"]["content"]
+        # time to first token: how long the user stares at an empty answer
+        if piece and ttft is None:
+            ttft = round((time.time() - start) * 1000)
+        answer += piece
         last = chunk
     history.append({"role": "assistant", "content": answer})
-    return answer, counts_from(last)
+    counts = counts_from(last)
+    counts["ttft_ms"] = ttft
+    return answer, counts
 
 
 def do_generate(client, prompt):
@@ -118,13 +127,15 @@ def user_loop(user, prompts, rng):
                 break
             action = rng.choices(ACTIONS, WEIGHTS)[0]
             prompt = rng.choice(prompts)
+            # the lambdas run right away inside call(); h=history / p=prompt just
+            # makes it explicit which values they use
             if action == "chat":
                 history.append({"role": "user", "content": prompt})
-                call(user, session, "/api/chat", True, lambda: do_chat(client, history))
+                call(user, session, "/api/chat", True, lambda h=history: do_chat(client, h))
             elif action == "generate":
-                call(user, session, "/api/generate", False, lambda: do_generate(client, prompt))
+                call(user, session, "/api/generate", False, lambda p=prompt: do_generate(client, p))
             elif action == "embed":
-                call(user, session, "/api/embed", False, lambda: do_embed(client, prompt))
+                call(user, session, "/api/embed", False, lambda p=prompt: do_embed(client, p))
             else:
                 call(user, session, "/api/show", False, lambda: do_show(client))
         # short break before the next session

@@ -1,0 +1,47 @@
+# Classic rate limit in front of ollama. ${RATE} and ${BURST} come from
+# docker-compose.yml (the nginx image fills them in when it starts).
+# This is the usual way to protect an API: count requests per client IP.
+# It doesn't know anything about tokens, which is what I want to test.
+
+# one line of JSON per request, so it's easy to read next to the other logs
+log_format lab escape=json
+  '{"ts":"$msec","src":"$remote_addr","method":"$request_method","uri":"$uri",'
+  '"status":$status,"bytes_in":$request_length,"bytes_out":$bytes_sent,'
+  '"request_time":$request_time,"limit":"$limit_req_status"}';
+
+# a 1 MB table of client IPs, each allowed ${RATE}
+limit_req_zone $binary_remote_addr zone=perip:1m rate=${RATE};
+limit_req_status 429;
+
+server {
+    listen 8080;
+
+    access_log /var/log/lab/access.jsonl lab;
+
+    # big enough for the long-prompt attack, which is ~36 KB
+    client_max_body_size 1m;
+
+    location / {
+        # up to ${BURST} requests above the rate are let through right away,
+        # after that the client gets 429 Too Many Requests
+        limit_req zone=perip burst=${BURST} nodelay;
+
+        proxy_pass http://llm-server:11434;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+
+        # answers are streamed token by token, so don't hold them back
+        proxy_buffering off;
+        proxy_request_buffering off;
+
+        # long answers on CPU can take minutes
+        proxy_read_timeout 900s;
+        proxy_send_timeout 900s;
+    }
+
+    # small status page for monitoring, only from inside the container network
+    location = /nginx_status {
+        stub_status;
+        access_log off;
+    }
+}

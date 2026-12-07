@@ -8,12 +8,52 @@ services:
     volumes:
       - ollama-models:/root/.ollama
     networks:
-      - lab
+      lab:
+        ipv4_address: 172.28.0.10
     healthcheck:
       test: ["CMD", "ollama", "list"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # classic rate limit: nginx in front of ollama, max N requests per minute per IP.
+  # clients go through it when TARGET=http://ratelimit:8080
+  ratelimit:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    container_name: ratelimit
+    # my own uid so it can write its log into ./logs; group 0 is what this image
+    # uses for its writable folders (it's the root group, not the root user)
+    user: "${UID:-1000}:0"
+    depends_on:
+      llm-server:
+        condition: service_healthy
+    environment:
+      RATE: ${RATE:-60r/m}
+      BURST: ${BURST:-20}
+    volumes:
+      - ./ratelimit/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${LOG_DIR:-./logs}/nginx:/var/log/lab
+    networks:
+      lab:
+        ipv4_address: 172.28.0.11
+
+  # suricata listens on the lab network's bridge, like a mirror port on a switch,
+  # so it sees every container talking to every other one
+  sensor:
+    image: jasonish/suricata:7.0.10
+    container_name: sensor
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - SYS_NICE   # with these the image drops from root to the suricata user
+    environment:
+      PUID: ${UID:-1000}
+      PGID: ${GID:-1000}
+    command: ["-i", "br-llmlab", "-k", "none", "-S", "/rules/local.rules"]
+    volumes:
+      - ./sensor/rules:/rules:ro
+      - ${LOG_DIR:-./logs}/suricata:/var/log/suricata
 
   # normal users. only starts with: docker compose --profile traffic up client
   client:
@@ -24,7 +64,7 @@ services:
       llm-server:
         condition: service_healthy
     environment:
-      OLLAMA_HOST: http://llm-server:11434
+      OLLAMA_HOST: ${TARGET:-http://llm-server:11434}
       MODEL: ${MODEL:-qwen2.5:0.5b}
       EMBED_MODEL: ${EMBED_MODEL:-all-minilm}
       USERS: ${USERS:-2}
@@ -33,9 +73,10 @@ services:
       SEED: ${SEED:-}
       LOG_FILE: /logs/client.jsonl
     volumes:
-      - ./logs:/logs
+      - ${LOG_DIR:-./logs}:/logs
     networks:
-      - lab
+      lab:
+        ipv4_address: 172.28.0.20
 
   # the attacker. only starts with: docker compose --profile attack up attacker
   attacker:
@@ -46,7 +87,7 @@ services:
       llm-server:
         condition: service_healthy
     environment:
-      OLLAMA_HOST: http://llm-server:11434
+      OLLAMA_HOST: ${TARGET:-http://llm-server:11434}
       ATTACK: ${ATTACK:-recon}
       MODEL: ${MODEL:-qwen2.5:0.5b}
       FLOOD_DURATION: ${FLOOD_DURATION:-60}
@@ -60,14 +101,32 @@ services:
       SEED: ${SEED:-}
       LOG_FILE: /logs/attacker.jsonl
     volumes:
-      - ./logs:/logs
+      - ${LOG_DIR:-./logs}:/logs
     networks:
-      - lab
+      lab:
+        ipv4_address: 172.28.0.30
+
+  # reads results/runs/ and makes the tables and charts. ./scripts/analyze.sh
+  analysis:
+    build: ./analysis
+    profiles: ["analysis"]
+    user: "${UID:-1000}"
+    network_mode: none   # only reads files, needs no network
+    volumes:
+      - .:/work
 
 networks:
   lab:
     name: llm-lab
     driver: bridge
+    driver_opts:
+      # fixed name so suricata knows which interface to listen on
+      com.docker.network.bridge.name: br-llmlab
+    # fixed addresses, so in suricata's alerts I know who is who:
+    # .10 ollama, .11 rate limit, .20 normal users, .30 attacker
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
 
 volumes:
   # keeps downloaded models so I don't re-download them every time
