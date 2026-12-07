@@ -21,6 +21,12 @@ IPS = {"172.28.0.10": "ollama", "172.28.0.11": "ratelimit",
 CLIENT_IP = "172.28.0.20"
 ATTACKER_IP = "172.28.0.30"
 RATELIMIT_IP = "172.28.0.11"
+OLLAMA_IP = "172.28.0.10"
+
+
+def is_forwarded_copy(alert):
+    """True for the nginx -> ollama copy of a request suricata already saw."""
+    return alert["src"] == RATELIMIT_IP and alert["dst"] == OLLAMA_IP
 
 # requests that actually make the model work (tags/show/embed are cheap)
 MODEL_ENDPOINTS = {"/api/chat", "/api/generate"}
@@ -104,7 +110,9 @@ def analyze_run(d):
 
     # nginx forwards every request to ollama, so suricata sees it twice: once
     # from the real sender and once from nginx. Count only the first one.
-    unique = [a for a in alerts if a["src"] != RATELIMIT_IP]
+    # (only nginx -> ollama is a copy; e.g. a port scan alert on nginx itself also
+    # has nginx as the source, and that one is real)
+    unique = [a for a in alerts if not is_forwarded_copy(a)]
     on_attacker = [a for a in unique if involves(a, ATTACKER_IP)]
     false_alarms = [a for a in unique if involves(a, CLIENT_IP)]
 

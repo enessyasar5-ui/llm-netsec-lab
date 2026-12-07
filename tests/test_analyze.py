@@ -87,6 +87,14 @@ def test_analyze_run(tmp_path):
     assert s["first_alert_after_s"] == 3.0   # alert at 1064, first attack request at 1061
 
 
+def test_only_nginx_to_ollama_is_a_copy():
+    # nginx forwarding to ollama: a copy of a request already seen
+    assert analyze.is_forwarded_copy({"src": "172.28.0.11", "dst": "172.28.0.10"})
+    # a port scan of nginx: the reset comes from nginx, but the alert is real
+    assert not analyze.is_forwarded_copy({"src": "172.28.0.11", "dst": "172.28.0.30"})
+    assert not analyze.is_forwarded_copy({"src": "172.28.0.30", "dst": "172.28.0.11"})
+
+
 def test_baseline_window_is_rest_of_run(tmp_path):
     d = make_run(tmp_path, scenario="baseline")
     r = analyze.analyze_run(str(d))
