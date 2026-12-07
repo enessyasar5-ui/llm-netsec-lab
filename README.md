@@ -2,15 +2,24 @@
 
 [![ci](https://github.com/enessyasar5-ui/llm-netsec-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/enessyasar5-ui/llm-netsec-lab/actions/workflows/ci.yml)
 
-My lab for detecting network attacks against an LLM inference server.
+A home lab about one problem: on an LLM server the cost of a request is in its **tokens**, not in the number of requests, so the usual defences that count requests (rate limits, IDS thresholds) miss the few expensive requests that do the most damage. The lab shows this with numbers and then tries to fix it.
 
 Work in progress, but the main parts run: the server, normal users, four attacks, Suricata with my own rules, a classic rate limit, and a first full round of experiments. Results are in [results/RESULTS.md](results/RESULTS.md).
 
 ## The idea
 
-Most LLM security stuff I've read is about the model: prompt injection, jailbreaks and so on. I got more curious about the server the model runs on. When I set up Ollama for the first time, I noticed it just listens on a port. There's no password, and the same API that answers prompts can also list, download and delete models. Every request also costs a lot of CPU/GPU time.
+Most LLM security stuff I've read is about the model: prompt injection, jailbreaks and so on. I got more curious about the server the model runs on. When I set up Ollama for the first time, I noticed it just listens on a port. There's no password, and the same API that answers prompts can also list, download and delete models. And every request costs CPU/GPU time in proportion to its tokens, which a request counter never sees.
 
-So my question is: what do attacks on that server look like in the network traffic, and can a normal open source IDS like Suricata catch them?
+So my question is: against a self-hosted LLM server, what do these attacks look like, how far do the classic tools (an IDS like Suricata, a request-count rate limit) get, and what do they miss?
+
+## This is a known problem
+
+I'm not claiming to have found something new. That a request limit counts requests and not cost is a known gap:
+
+- OWASP lists it as **LLM10:2025 Unbounded Consumption** in its Top 10 for LLM applications (it used to be called "Denial of Service / Model Denial of Service"). Running up the bill on a paid backend even has its own name, **Denial of Wallet**.
+- Products already sell token-based limiting in front of models: Kong AI Gateway, Azure API Management, Cloudflare AI Gateway and others.
+
+What I haven't found is a small, self-contained lab that *measures* the gap on a real inference server and puts a request-counting defence and a cost-aware one side by side. So v1 is the measurement, and the part that's meant to be my own contribution, the token-aware gate, comes after it (see the plan). Right now the gate isn't built yet.
 
 ## What I want to test
 
