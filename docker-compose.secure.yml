@@ -1,0 +1,66 @@
+# "Secure mode": the same lab, but set up the way I'd want it on a real server.
+# Use it on top of the normal file:
+#   docker compose -f docker-compose.yml -f docker-compose.secure.yml up -d --wait
+#
+# What changes:
+#   - two networks instead of one. Users and the attacker are on "front", ollama is
+#     on "back", and only nginx is on both. So the only way to ollama is through
+#     the rate limit; going around it isn't possible anymore.
+#   - both networks are internal: no container can reach the internet, and
+#     nothing is published on my machine (ollama's 127.0.0.1:11434 is gone too)
+#   - suricata listens on both bridges
+#
+# Because "back" has no internet, ollama can't download models here. Pull them
+# once in the normal mode (./scripts/pull-model.sh); they stay in the volume.
+#
+# The experiments in results/ were run in the normal mode, because the
+# "no rate limit" runs need the users to reach ollama directly.
+services:
+  llm-server:
+    ports: !reset []
+    networks: !override
+      back:
+        ipv4_address: 172.29.0.10
+
+  ratelimit:
+    networks: !override
+      front:
+        ipv4_address: 172.28.0.11
+      back:
+        ipv4_address: 172.29.0.11
+
+  sensor:
+    command: ["-i", "br-front", "-i", "br-back", "-k", "none", "-S", "/rules/local.rules"]
+
+  client:
+    environment:
+      OLLAMA_HOST: http://ratelimit:8080
+    networks: !override
+      front:
+        ipv4_address: 172.28.0.20
+
+  attacker:
+    environment:
+      OLLAMA_HOST: ${TARGET:-http://ratelimit:8080}
+    networks: !override
+      front:
+        ipv4_address: 172.28.0.30
+
+networks:
+  lab: !reset null
+  front:
+    name: llm-front
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.name: br-front
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+  back:
+    name: llm-back
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.name: br-back
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24

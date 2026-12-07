@@ -21,7 +21,9 @@ server {
     # big enough for the long-prompt attack, which is ~36 KB
     client_max_body_size 1m;
 
-    location / {
+    # only the endpoints a chat app needs get through. Everything else
+    # (copy, create, delete, pull, push, ps, version, ...) gets 403 below.
+    location ~ ^/(api/(chat|generate|embed|embeddings|tags|show)|v1/(chat/completions|completions|embeddings|models))$ {
         # up to ${BURST} requests above the rate are let through right away,
         # after that the client gets 429 Too Many Requests
         limit_req zone=perip burst=${BURST} nodelay;
@@ -43,5 +45,9 @@ server {
     location = /nginx_status {
         stub_status;
         access_log off;
+    }
+
+    location / {
+        return 403;
     }
 }

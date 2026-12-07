@@ -1,6 +1,10 @@
 services:
   llm-server:
     image: ollama/ollama:0.40.19
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 4g
     container_name: llm-server
     # only reachable from my own machine, not from the rest of my wifi
     ports:
@@ -20,6 +24,21 @@ services:
   # clients go through it when TARGET=http://ratelimit:8080
   ratelimit:
     image: nginxinc/nginx-unprivileged:1.27-alpine
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /etc/nginx/conf.d
+    mem_limit: 128m
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/nginx_status"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
     container_name: ratelimit
     # my own uid so it can write its log into ./logs; group 0 is what this image
     # uses for its writable folders (it's the root group, not the root user)
@@ -41,12 +60,24 @@ services:
   # so it sees every container talking to every other one
   sensor:
     image: jasonish/suricata:7.0.10
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 512m
     container_name: sensor
     network_mode: host
     cap_add:
       - NET_ADMIN
       - NET_RAW
       - SYS_NICE   # with these the image drops from root to the suricata user
+      # the image's start script changes the suricata user's id to mine and fixes
+      # folder owners before dropping root; it needs these for that and nothing else
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETUID
+      - SETGID
+      - SETPCAP
     environment:
       PUID: ${UID:-1000}
       PGID: ${GID:-1000}
@@ -58,6 +89,13 @@ services:
   # normal users. only starts with: docker compose --profile traffic up client
   client:
     build: ./client
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 256m
+    cpus: 1
     container_name: client
     profiles: ["traffic"]
     depends_on:
@@ -81,6 +119,13 @@ services:
   # the attacker. only starts with: docker compose --profile attack up attacker
   attacker:
     build: ./attacker
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 256m
+    cpus: 1
     container_name: attacker
     profiles: ["attack"]
     depends_on:
@@ -109,6 +154,11 @@ services:
   # reads results/runs/ and makes the tables and charts. ./scripts/analyze.sh
   analysis:
     build: ./analysis
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
     profiles: ["analysis"]
     user: "${UID:-1000}"
     network_mode: none   # only reads files, needs no network
