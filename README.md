@@ -1,5 +1,7 @@
 # llm-netsec-lab
 
+[![ci](https://github.com/enessyasar5-ui/llm-netsec-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/enessyasar5-ui/llm-netsec-lab/actions/workflows/ci.yml)
+
 My lab for detecting network attacks against an LLM inference server.
 
 Work in progress, but the main parts run: the server, normal users, four attacks, Suricata with my own rules, a classic rate limit, and a first full round of experiments. Results are in [results/RESULTS.md](results/RESULTS.md).
@@ -33,8 +35,11 @@ attacker --attack scripts--->      (optional)
 - **attacker**: one script for each attack (recon, admin, flood, resource)
 - **ratelimit**: nginx in front of Ollama, max 60 requests per minute per IP. Clients use it when `TARGET=http://ratelimit:8080`, otherwise they go to Ollama directly
 - **sensor**: Suricata with my own rules, listening on the Docker network's bridge so it sees every container
+- **monitoring** (optional): my own small exporter + Prometheus + Grafana, a live dashboard of requests, 429s and alerts
 
-Each folder has its own README that explains what's in it and why: [client](client/README.md), [attacker](attacker/README.md), [sensor](sensor/README.md), [ratelimit](ratelimit/README.md), [scripts](scripts/README.md).
+Each folder has its own README that explains what's in it and why: [client](client/README.md), [attacker](attacker/README.md), [sensor](sensor/README.md), [ratelimit](ratelimit/README.md), [monitoring](monitoring/README.md), [scripts](scripts/README.md).
+
+How all of this maps to a cloud setup (VPC, security groups, flow logs, WAF rate limits) and why the cloud's classic controls have the same blind spot: [docs/cloud-mapping.md](docs/cloud-mapping.md).
 
 ## What I found
 
@@ -79,6 +84,7 @@ ATTACK=all ./scripts/run-attack.sh   # run every attack
 
 ./scripts/run-experiments.sh  # all six experiment runs, ~40 minutes
 ./scripts/analyze.sh          # tables and charts in results/
+./scripts/start-monitoring.sh # optional live dashboard on http://127.0.0.1:3000
 ```
 
 Normal traffic is logged to `logs/client.jsonl` with the label `benign`, attacks to `logs/attacker.jsonl` with the label `attack`, Suricata's alerts to `logs/suricata/eve.json` and nginx to `logs/nginx/access.jsonl`. The settings are in the folder READMEs.
@@ -100,6 +106,10 @@ docker compose -f docker-compose.yml -f docker-compose.secure.yml up -d --wait
 Users, attacker and nginx are on a `front` network, Ollama is on a `back` network, and only nginx is on both. Both networks are internal (no internet), and Ollama's port isn't published on my machine anymore. I tested it: from the attacker container, `llm-server:11434` doesn't even resolve, its IP isn't reachable, the internet isn't reachable, and only `ratelimit:8080` works. Suricata then listens on both bridges.
 
 Because the back network has no internet, models have to be pulled once in the normal mode. And the experiments were run in the normal mode, because the "no rate limit" runs need the users to reach Ollama directly. The hardening settings and the endpoint allowlist were added after the experiments; they don't touch the chat/generate path the experiments measured.
+
+## Checks on every push
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push, without starting Ollama or downloading a model: ruff and the tests for the analysis code, both compose files, the Suricata rules (`suricata -T`), the nginx config (`nginx -t`), the Prometheus config, hadolint on the Dockerfiles, and a Trivy scan for known vulnerable dependencies, bad Dockerfile settings and secrets. Dependabot opens a pull request when one of the pinned versions has an update.
 
 ## Note
 
