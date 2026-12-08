@@ -19,6 +19,12 @@ THINK_TIME = float(os.environ.get("THINK_TIME", "8"))  # average seconds between
 DURATION = float(os.environ.get("DURATION", "600"))   # 0 = run until stopped
 SEED = os.environ.get("SEED")
 LOG_FILE = os.environ.get("LOG_FILE", "/logs/client.jsonl")
+# "heavy" users are normal people who now and then paste a long text and ask for a
+# summary. They cost a lot like the resource attack, but they're legit, so the gate
+# shouldn't block them. 0 by default so the old experiments stay the same.
+HEAVY_USERS = int(os.environ.get("HEAVY_USERS", "0"))
+HEAVY_THINK_TIME = float(os.environ.get("HEAVY_THINK_TIME", "60"))
+HEAVY_DOC_CHARS = int(os.environ.get("HEAVY_DOC_CHARS", "6000"))  # about 1500 tokens
 
 # keep answers short, the model runs on CPU
 OPTIONS = {"num_predict": 150, "temperature": 0.7}
@@ -45,10 +51,10 @@ def write_log(entry):
     print(line, flush=True)
 
 
-def call(user, session, endpoint, stream, fn):
+def call(user, session, endpoint, stream, fn, kind="normal"):
     # runs one request, measures it and logs it. errors are logged, not raised
     start = time.time()
-    entry = {"ts_start": start, "user": user, "session": session,
+    entry = {"ts_start": start, "user": user, "kind": kind, "session": session,
              "endpoint": endpoint, "stream": stream}
     result = None
     try:
@@ -87,6 +93,27 @@ def do_chat(client, history):
     counts = counts_from(last)
     counts["ttft_ms"] = ttft
     return answer, counts
+
+
+def make_document(prompts, rng):
+    # a long "notes" text, made of random lines from prompts.txt. The model doesn't care
+    # what it says, only how long it is, and this way it's the same for the same SEED
+    lines = []
+    while sum(len(x) + 1 for x in lines) < HEAVY_DOC_CHARS:
+        lines.append(rng.choice(prompts))
+    return "Summarize these meeting notes in 5 bullet points:\n\n" + "\n".join(lines)
+
+
+def heavy_loop(user, prompts, rng):
+    client = ollama.Client(host=HOST, timeout=300)
+    session = 0
+    while not stop.is_set():
+        stop.wait(rng.expovariate(1 / HEAVY_THINK_TIME))
+        if stop.is_set():
+            break
+        session += 1
+        history = [{"role": "user", "content": make_document(prompts, rng)}]
+        call(user, session, "/api/chat", True, lambda h=history: do_chat(client, h), kind="heavy")
 
 
 def do_generate(client, prompt):
@@ -173,12 +200,21 @@ def main():
         sys.exit(1)
     prompts = load_prompts()
     print(f"{USERS} users, ~{THINK_TIME}s between requests, model {MODEL}, log {LOG_FILE}")
+    if HEAVY_USERS:
+        print(f"{HEAVY_USERS} heavy users, a ~{HEAVY_DOC_CHARS} character summary every ~{HEAVY_THINK_TIME}s")
 
     # one random generator per user so the same SEED gives the same run
     threads = []
     for i in range(USERS):
         rng = random.Random(f"{SEED}-{i}") if SEED else random.Random()
         t = threading.Thread(target=user_loop, args=(i + 1, prompts, rng), daemon=True)
+        t.start()
+        threads.append(t)
+    # heavy users get the numbers after the normal ones and their own generators,
+    # so adding them doesn't change what the normal users do
+    for i in range(HEAVY_USERS):
+        rng = random.Random(f"{SEED}-heavy-{i}") if SEED else random.Random()
+        t = threading.Thread(target=heavy_loop, args=(USERS + i + 1, prompts, rng), daemon=True)
         t.start()
         threads.append(t)
 

@@ -109,6 +109,9 @@ services:
       THINK_TIME: ${THINK_TIME:-8}
       DURATION: ${DURATION:-600}
       SEED: ${SEED:-}
+      HEAVY_USERS: ${HEAVY_USERS:-0}
+      HEAVY_THINK_TIME: ${HEAVY_THINK_TIME:-60}
+      HEAVY_DOC_CHARS: ${HEAVY_DOC_CHARS:-6000}
       LOG_FILE: /logs/client.jsonl
     volumes:
       - ${LOG_DIR:-./logs}:/logs
