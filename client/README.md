@@ -31,6 +31,16 @@ The pauses are random (exponential) instead of fixed, because people don't type 
 - It checks that both models are installed and that the log file is writable before starting, so it fails once with a clear message instead of in every thread.
 - The container runs as a normal user, not root.
 
+## Heavy users
+
+Off by default. With `HEAVY_USERS=1` there's also someone who every minute or so pastes a long text and asks for a summary. I added it for the gate: my normal users only send short chats, so a gate that blocks every expensive request would look perfect on them. The heavy user is expensive too (about 1400 input tokens, ~8 s on its own), but it's legit, and the gate has to let it through.
+
+The text is random lines from `prompts.txt` glued together, so it repeats a lot and doesn't make much sense. The model doesn't care, what matters here is how long it is. Same `SEED`, same texts.
+
+- `HEAVY_USERS` how many (default 0)
+- `HEAVY_THINK_TIME` average seconds between summaries (default 60)
+- `HEAVY_DOC_CHARS` length of the text (default 6000, about 1400 tokens)
+
 ## Settings
 
 All of them are env vars, set in `docker-compose.yml`:
