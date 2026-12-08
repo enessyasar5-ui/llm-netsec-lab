@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: install
-        run: pip install ruff==0.17.6 pytest==9.2.0 -r analysis/requirements.txt
+        run: pip install ruff==0.17.6 pytest==9.2.0 -r analysis/requirements.txt -r gate/requirements.txt
       - name: lint
         run: ruff check .
       - name: tests
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: lint the Dockerfiles
         run: |
-          for f in client/Dockerfile attacker/Dockerfile analysis/Dockerfile monitoring/exporter/Dockerfile; do
+          for f in client/Dockerfile attacker/Dockerfile analysis/Dockerfile gate/Dockerfile monitoring/exporter/Dockerfile; do
             echo "== $f"
             docker run --rm -i hadolint/hadolint:v2.14.0 hadolint --failure-threshold warning - < "$f"
           done

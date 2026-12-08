@@ -29,6 +29,13 @@ services:
       back:
         ipv4_address: 172.29.0.11
 
+  gate:
+    networks: !override
+      front:
+        ipv4_address: 172.28.0.12
+      back:
+        ipv4_address: 172.29.0.12
+
   sensor:
     command: ["-i", "br-front", "-i", "br-back", "-k", "none", "-S", "/rules/local.rules"]
 

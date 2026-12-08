@@ -56,6 +56,38 @@ services:
       lab:
         ipv4_address: 172.28.0.11
 
+  # my token-aware gate (gate/README.md). Same place as the rate limit, but it counts
+  # tokens instead of requests. Clients use it with TARGET=http://gate:8000
+  gate:
+    build: ./gate
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 256m
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    container_name: gate
+    depends_on:
+      llm-server:
+        condition: service_healthy
+    environment:
+      GATE_MODE: ${GATE_MODE:-shadow}
+      BUDGET: ${GATE_BUDGET:-12000}
+      REFILL_PER_MIN: ${GATE_REFILL:-12000}
+      MAX_OUTPUT: ${GATE_MAX_OUTPUT:-512}
+      MAX_CTX: ${GATE_MAX_CTX:-4096}
+    volumes:
+      - ${LOG_DIR:-./logs}/gate:/logs/gate
+    networks:
+      lab:
+        ipv4_address: 172.28.0.12
+
   # suricata listens on the lab network's bridge, like a mirror port on a switch,
   # so it sees every container talking to every other one
   sensor:

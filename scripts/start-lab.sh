@@ -5,5 +5,5 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-mkdir -p logs/nginx logs/suricata
+mkdir -p logs/nginx logs/suricata logs/gate
 docker compose up -d --wait
