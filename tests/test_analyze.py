@@ -107,3 +107,20 @@ def test_main_writes_outputs(tmp_path):
     analyze.main(str(tmp_path))
     for name in ("summary.json", "summary.md", "latency.png", "timeline-resource.png"):
         assert (tmp_path / name).exists(), name
+
+
+def test_repeats_mean_and_spread():
+    import repeats
+
+    def run(p50, tokens):
+        return {"scenario": "resource", "target": "direct",
+                "client_during": {"latency_p50_s": p50, "latency_p95_s": None, "requests": 4},
+                "attacker": {"ok": 4, "rate_limited": 0, "tokens": tokens},
+                "suricata": {"first_alert_after_s": None}}
+
+    table = repeats.group([(1, run(100, 16000)), (1, run(120, 15000)), (4, run(50, 16000))])
+    one = table[(1, "resource", "direct")]
+    assert one["user p50 s"] == {"n": 2, "mean": 110, "sd": 14.14, "min": 100, "max": 120}
+    # a value that's missing in every run (no alert) stays empty instead of 0
+    assert one["first alert s"] is None
+    assert table[(4, "resource", "direct")]["user p50 s"]["n"] == 1

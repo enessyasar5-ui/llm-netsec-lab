@@ -19,6 +19,7 @@ TARGETS="${TARGETS:-direct ratelimit}"
 DURATION="${DURATION:-300}"        # how long the normal users run
 ATTACK_DELAY="${ATTACK_DELAY:-60}" # normal traffic first, so there's a before/after
 SEED="${SEED:-42}"                 # same users doing the same things in every run
+RUNS_DIR="${RUNS_DIR:-results/runs}" # run-repeats.sh puts every repeat in its own folder
 
 docker compose --profile traffic --profile attack build -q
 docker compose up -d --wait llm-server
@@ -31,7 +32,7 @@ for target in $TARGETS; do
   esac
   for scenario in $SCENARIOS; do
     name="$scenario-$target"
-    dir="results/runs/$name"
+    dir="$RUNS_DIR/$name"
     echo "=== $name"
     rm -rf "$dir"
     mkdir -p "$dir/nginx" "$dir/suricata"
@@ -67,7 +68,7 @@ for target in $TARGETS; do
     cat > "$dir/meta.json" <<EOF
 {"name": "$name", "scenario": "$scenario", "target": "$target",
  "start": $start, "attack_start": $attack_start, "attack_end": $attack_end, "end": $end,
- "duration": $DURATION, "attack_delay": $ATTACK_DELAY, "seed": "$SEED"}
+ "duration": $DURATION, "attack_delay": $ATTACK_DELAY, "seed": "$SEED", "parallel": "${OLLAMA_NUM_PARALLEL:-1}"}
 EOF
   done
 done

@@ -5,3 +5,4 @@ __pycache__/
 .venv/
 # raw logs of every experiment run (big); the summary and charts in results/ are kept
 results/runs/
+results/repeats/

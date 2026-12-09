@@ -6,6 +6,10 @@ services:
     cap_drop: [ALL]
     mem_limit: 4g
     container_name: llm-server
+    environment:
+      # how many requests ollama works on at the same time. It picked 1 by itself
+      # in all my runs; run-repeats.sh also tries 2 and 4
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-1}
     # only reachable from my own machine, not from the rest of my wifi
     ports:
       - "127.0.0.1:11434:11434"
