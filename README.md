@@ -14,12 +14,9 @@ So my question is: against a self-hosted LLM server, what do these attacks look 
 
 ## This is a known problem
 
-I'm not claiming to have found something new. That a request limit counts requests and not cost is a known gap:
+I didn't find anything new here. People already know that a request limit counts requests and not what they cost. OWASP has it in its Top 10 for LLM apps as LLM10:2025 Unbounded Consumption (it used to be called Model Denial of Service), and when someone runs up your bill on a paid API it even has a name, Denial of Wallet. There are also products that already limit by tokens in front of a model, like Kong AI Gateway, Azure API Management and Cloudflare AI Gateway.
 
-- OWASP lists it as **LLM10:2025 Unbounded Consumption** in its Top 10 for LLM applications (it used to be called "Denial of Service / Model Denial of Service"). Running up the bill on a paid backend even has its own name, **Denial of Wallet**.
-- Products already sell token-based limiting in front of models: Kong AI Gateway, Azure API Management, Cloudflare AI Gateway and others.
-
-What I haven't found is a small, self-contained lab that *measures* the gap on a real inference server and puts a request-counting defence and a cost-aware one side by side. So v1 is the measurement, and the part that's meant to be my own contribution, the token-aware gate, comes after it (see the plan). Right now the gate isn't built yet.
+What I couldn't find was a small lab you can run yourself that measures this on a real inference server and puts a request-counting limit next to one that looks at the cost. That's what this repo is for. v1 is the measurement. The token-aware gate is the part I'm trying to add myself. Its first version is in [gate/](gate/README.md) and I'm still measuring and tuning it.
 
 ## What I want to test
 
@@ -78,7 +75,7 @@ Goal: v1 by mid-January 2027.
 - [x] run everything and write down what got detected and what didn't
 - [x] first write-up of the results
 - [ ] more runs per scenario and a bigger model (qwen2.5:1.5b) to check the numbers hold
-- [ ] after v1: the token-aware gate
+- [ ] the token-aware gate (first version is in, now measuring it)
 
 ## Running it
 
