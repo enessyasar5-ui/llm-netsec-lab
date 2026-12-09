@@ -78,8 +78,8 @@ services:
         condition: service_healthy
     environment:
       GATE_MODE: ${GATE_MODE:-shadow}
-      BUDGET: ${GATE_BUDGET:-12000}
-      REFILL_PER_MIN: ${GATE_REFILL:-12000}
+      BUDGET: ${GATE_BUDGET:-7600}
+      REFILL_PER_MIN: ${GATE_REFILL:-7600}
       MAX_OUTPUT: ${GATE_MAX_OUTPUT:-512}
       MAX_CTX: ${GATE_MAX_CTX:-4096}
     volumes:

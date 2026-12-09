@@ -24,8 +24,8 @@ def settings_from_env():
     return {
         "upstream": os.environ.get("UPSTREAM", "http://llm-server:11434"),
         "mode": os.environ.get("GATE_MODE", "shadow"),
-        "capacity": int(os.environ.get("BUDGET", "12000")),
-        "per_minute": int(os.environ.get("REFILL_PER_MIN", "12000")),
+        "capacity": int(os.environ.get("BUDGET", "7600")),
+        "per_minute": int(os.environ.get("REFILL_PER_MIN", "7600")),
         "max_output": int(os.environ.get("MAX_OUTPUT", "512")),
         "max_ctx": int(os.environ.get("MAX_CTX", "4096")),
         "log_file": os.environ.get("LOG_FILE", "/logs/gate/decisions.jsonl"),
@@ -96,7 +96,7 @@ def create_app(upstream, mode, capacity, per_minute, max_output, max_ctx, log_fi
                 write_log(entry)
                 return JSONResponse({"error": "body has to be a JSON object"}, status_code=400)
             changed = budget.limit_options(body, path, max_output, max_ctx)
-            est_in = budget.estimate_input_tokens(body, path)
+            est_in = budget.estimate_input_tokens(body, path, default_ctx=max_ctx)
             est_out = budget.max_output_tokens(body, path)
             estimate = budget.cost(est_in, est_out)
             entry.update(model=body.get("model"), est_in=est_in, est_out=est_out,

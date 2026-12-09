@@ -10,6 +10,11 @@ OUTPUT_WEIGHT = 5
 # Counting with 4 guesses a little high, which is the safer side for a budget.
 CHARS_PER_TOKEN = 4
 
+# Ollama wraps every chat/generate request in the model's chat template, and qwen's
+# template adds its own default system prompt. Measured: "hi" alone is 30 tokens.
+# Not added for raw=True (no template) or embeddings.
+TEMPLATE_TOKENS = 30
+
 GENERATING = ("/api/chat", "/api/generate")
 EMBEDDING = ("/api/embed", "/api/embeddings")
 
@@ -27,9 +32,21 @@ def text_of(body, path):
     return ""
 
 
-def estimate_input_tokens(body, path):
+def estimate_input_tokens(body, path, default_ctx=None):
     text = text_of(body, path)
-    return len(text) // CHARS_PER_TOKEN + 1 if text else 0
+    if not text:
+        return 0  # an empty prompt only loads the model
+    tokens = len(text) // CHARS_PER_TOKEN + 1
+    if path not in GENERATING:
+        return tokens
+    if not body.get("raw"):
+        tokens += TEMPLATE_TOKENS
+    # Ollama never reads more than num_ctx tokens: a longer prompt gets cut (in my
+    # measurements to about half of num_ctx). So num_ctx is a safe upper limit.
+    # Without num_ctx in the request ollama uses its default, 4096 in this lab.
+    options = body.get("options") if isinstance(body.get("options"), dict) else {}
+    ctx = options.get("num_ctx") or default_ctx
+    return min(tokens, ctx) if ctx else tokens
 
 
 def limit_options(body, path, max_output, max_ctx):

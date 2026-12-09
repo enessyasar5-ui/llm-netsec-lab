@@ -50,10 +50,21 @@ def chat(text, **options):
 
 
 def test_estimate_and_cost():
-    assert budget.estimate_input_tokens(chat("x" * 400), "/api/chat") == 101
+    # 400 characters / 4 + 1, plus the chat template
+    assert budget.estimate_input_tokens(chat("x" * 400), "/api/chat") == 101 + budget.TEMPLATE_TOKENS
+    # raw generate has no template
+    assert budget.estimate_input_tokens({"prompt": "x" * 400, "raw": True}, "/api/generate") == 101
     assert budget.estimate_input_tokens({"prompt": ""}, "/api/generate") == 0
     assert budget.estimate_input_tokens({"input": ["ab", "cd"]}, "/api/embed") == 2
     assert budget.cost(100, 10) == 100 + 10 * budget.OUTPUT_WEIGHT
+
+
+def test_estimate_never_goes_over_the_context():
+    # ollama cuts a prompt that is longer than num_ctx, so the guess shouldn't be bigger
+    huge = chat("x" * 40000, num_ctx=2048)
+    assert budget.estimate_input_tokens(huge, "/api/chat", default_ctx=4096) == 2048
+    # without num_ctx in the request the default counts
+    assert budget.estimate_input_tokens(chat("x" * 40000), "/api/chat", default_ctx=4096) == 4096
 
 
 def test_limits_are_put_on_requests():
