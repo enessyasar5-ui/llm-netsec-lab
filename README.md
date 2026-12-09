@@ -53,7 +53,7 @@ On an LLM server the cost of a request depends on how many tokens it has to read
 
 - **4 expensive requests** made a normal chat request take about **2 minutes instead of 3 seconds**. The rate limit let all 4 through, because 4 requests is nothing for a rule that counts requests.
 - A flood of **349 cheap requests** burned about as many tokens as those 4 requests. Against that the rate limit did help: it rejected 26,022 requests and the users' median went from 13.5 s to 8.0 s.
-- **Suricata** flagged every attack and never alerted on the normal users. It could even see the expensive requests (huge body, asking for 2000 tokens), because Ollama speaks plain HTTP. But the alert came 15 seconds or more after the request started, sometimes only when it was already finished, and an IDS doesn't block anything anyway.
+- **Suricata** flagged every attack. It could even see the expensive requests (huge body, asking for 2000 tokens), because Ollama speaks plain HTTP. But the alert came 15 seconds or more after the request started, sometimes only when it was already finished, and an IDS doesn't block anything anyway.
 
 ![latency](results/latency.png)
 

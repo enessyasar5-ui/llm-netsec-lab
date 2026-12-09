@@ -36,7 +36,7 @@ In every run the normal users (2 users, same seed every time, so they do the sam
 
 **The rate limit helps against the flood, but only partly.** nginx rejected 26,022 flood requests with 429 and let 201 through (60 per minute for 3 minutes plus the burst of 20, so it did exactly what it's configured to do). The users' median went from 13.5 s to 8.0 s, but the slowest 5% stayed around 19 s, because those 201 requests still run on the model. The normal users never got a 429 themselves.
 
-**Suricata caught every attack and never alerted on the normal users** (0 false alarms in all six runs). But:
+**Suricata caught every attack.** It also never alerted on the normal users, but I don't count that as a result: I wrote the rules knowing exactly what my fake users send, so of course they don't trip them (more on that in the limits below). And even for the attacks:
 
 - The flood rule (30+ requests in 10 s from one IP) only fired once without the rate limit. The server was so slow that the flood couldn't send requests fast enough: 20 requests in flight, each waiting ~10 s, is about 2 per second. The attack slows itself down below my threshold while still hurting the users. With the rate limit, the 429s came back instantly, so the attacker sent much faster and the rule fired 18 times.
 - The cost rules (big body, 1000+ output tokens, num_ctx, raw) flagged every resource request, but late. Without the rate limit the alert came about 15 s after each request started; through nginx, the alert on the attacker's own connection came only when the request was finished (106 s). By then the server had already done the work. The ~15 s looks like a timer inside Suricata's stream handling, not like something in my rules; I haven't found which setting yet.
