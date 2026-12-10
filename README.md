@@ -51,9 +51,12 @@ How all of this maps to a cloud setup (VPC, security groups, flow logs, WAF rate
 
 On an LLM server the cost of a request depends on how many tokens it has to read and write, not on how many requests come in. The experiments show what that means for the classic tools:
 
-- **4 expensive requests** made a normal chat request take about **2 minutes instead of 3 seconds**. The rate limit let all 4 through, because 4 requests is nothing for a rule that counts requests.
-- A flood of **349 cheap requests** burned about as many tokens as those 4 requests. Against that the rate limit did help: it rejected 26,022 requests and the users' median went from 13.5 s to 8.0 s.
-- **Suricata** flagged every attack. It could even see the expensive requests (huge body, asking for 2000 tokens), because Ollama speaks plain HTTP. But the alert came 15 seconds or more after the request started, sometimes only when it was already finished, and an IDS doesn't block anything anyway.
+These are the medians of 5 runs per setting (different seeds), on my laptop plugged in:
+
+- **4 expensive requests** made a normal chat request take about **40 seconds instead of 2.5** (the 5 runs were between 30 and 47 s). The rate limit let all 4 through every time, because 4 requests is nothing for a rule that counts requests. My first single run said 2 minutes, but the laptop was on battery that night and ran about half as fast, so I don't use that number anymore.
+- A flood of hundreds of cheap requests (750 in 3 minutes) burned about twice as many tokens as those 4 requests. Against that the rate limit did help, the same way in all 5 runs: the users' median went from 6.4 s to 3.3 s.
+- It's not just because Ollama answers one request at a time. With 2 or 4 requests at the same time it looked the same (39 to 45 s during the resource attack), because they all share the same CPU.
+- **Suricata** flagged every attack. It could even see the expensive requests (huge body, asking for 2000 tokens), because Ollama speaks plain HTTP. But the alert came 15 seconds after the request started (15.0 to 15.3 s in all 30 runs, so it's some fixed timer), through nginx only after the request was finished, and an IDS doesn't block anything anyway.
 
 ![latency](results/latency.png)
 
@@ -74,7 +77,8 @@ Goal: v1 by mid-January 2027.
 - [x] a classic request-count rate limit to compare against
 - [x] run everything and write down what got detected and what didn't
 - [x] first write-up of the results
-- [ ] more runs per scenario and a bigger model (qwen2.5:1.5b) to check the numbers hold
+- [x] more runs per scenario (5 seeds, and Ollama handling 1, 2 or 4 requests at once)
+- [ ] a bigger model (qwen2.5:1.5b) to check the numbers hold
 - [ ] the token-aware gate (first version is in, now measuring it)
 
 ## Running it

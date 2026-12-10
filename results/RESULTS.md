@@ -1,5 +1,31 @@
 # Results
 
+## Repeated runs (10 December 2026)
+
+The first round below was one run per scenario, which is an anecdote and not a result. So I ran everything again: 5 seeds (1 to 5), and each one with Ollama working on 1, 2 or 4 requests at the same time (`OLLAMA_NUM_PARALLEL`). That's 90 runs, about 8 hours overnight, with `./scripts/run-repeats.sh`. The table is from `analysis/repeats.py`, mean over the 5 seeds and in brackets the lowest and highest.
+
+Only parallel 1 here (that's what Ollama picked by itself in all my earlier runs), the full table with 2 and 4 is in [repeats.md](repeats.md):
+
+| run | user p50 s | user p95 s | attacker ok | attacker 429 | attacker tokens | first alert s |
+|---|---|---|---|---|---|---|
+| no attack, no limit | 2.45 (2.22-2.61) | 3.34 (2.63-4.06) | - | - | - | - |
+| no attack, rate limit | 2.51 (2.38-2.56) | 3.68 (3.15-4.45) | - | - | - | - |
+| flood, no limit | 6.4 (5.55-6.75) | 8.76 (7.15-9.48) | 749 (691-861) | 0 | 30495 | 2.0 (1.84-2.47) |
+| flood, rate limit | 3.28 (3.1-3.4) | 5.62 (4.17-6.91) | 200 | 67528 | 8139 | 0.44 (0.42-0.48) |
+| resource, no limit | 39.5 (29.77-47.03) | 56.11 (44.83-68.12) | 4 | 0 | 15363 | 15.09 (15.01-15.17) |
+| resource, rate limit | 39.07 (29.08-50.95) | 84.15 (61.6-107.87) | 4 | 0 | 15931 | 64.55 (37.92-101.0) |
+
+What holds up:
+
+- The resource attack is still the worst by far: about 16 times the normal wait, in every seed. The rate limit doesn't change it at all (39.5 vs 39.1 s), it never rejected one of the 4 requests.
+- The rate limit against the flood also holds: the users' median halves (6.4 to 3.3 s) and the 5 runs barely move.
+- Parallel 2 and 4 don't save the users. During the resource attack the median was 39 to 45 s with any setting. More parallel only let the flood get more done (749, 1055 and 1482 requests for 1, 2 and 4), because the requests still share the same 8 CPU threads.
+- Suricata's first alert on the resource attack without nginx came after 15.0 to 15.3 s in all 30 runs. Something that exact is a timer, not my rules. That's what I'll look into next.
+
+What changed: the first round said "about 2 minutes instead of 3 seconds". That night the laptop was on battery (the battery report shows it unplugged from 21:12 until it went to sleep at 8 % at 05:26), and Windows slows the CPU down on battery. The same 2000 token answer took 88 to 105 s then and 46 to 53 s now. So the 2 minutes were real for that night, but not a fair number. The plugged-in median is about 40 s. The idea stays the same, but the number is smaller and the first round below should be read with this in mind.
+
+## First round (7 December 2026, one run each, on battery)
+
 First full run of the experiments, 7 December 2026. Everything here comes from `./scripts/run-experiments.sh` and `./scripts/analyze.sh`; the raw logs stay on my machine (`results/runs/`, not in git).
 
 ## Setup
