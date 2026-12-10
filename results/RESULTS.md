@@ -2,9 +2,23 @@
 
 ## Repeated runs (10 December 2026)
 
-The first round below was one run per scenario, which is an anecdote and not a result. So I ran everything again: 5 seeds (1 to 5), and each one with Ollama working on 1, 2 or 4 requests at the same time (`OLLAMA_NUM_PARALLEL`). That's 90 runs, about 8 hours overnight, with `./scripts/run-repeats.sh`. The table is from `analysis/repeats.py`, mean over the 5 seeds and in brackets the lowest and highest.
+The first round further down was one run per scenario. One run is an anecdote, not a result, and it turned out one of its numbers was off by about 3 times because of something I didn't control (the laptop was on battery, see below). So I ran everything again, more times and with more settings, and this part is the one I go by now.
 
-Only parallel 1 here (that's what Ollama picked by itself in all my earlier runs), the full table with 2 and 4 is in [repeats.md](repeats.md):
+### What I ran
+
+- The same 6 runs as in the first round: 3 scenarios (no attack, flood, resource) x 2 targets (users and attacker talk to Ollama directly, or through the nginx rate limit).
+- Each of them with 5 seeds (1 to 5). The seed decides what the normal users ask and when, so 5 seeds means 5 different but repeatable versions of the same traffic.
+- And all of that with Ollama working on 1, 2 or 4 requests at the same time (`OLLAMA_NUM_PARALLEL`). Ollama picked 1 by itself in all my earlier runs, so I wanted to know if the results are only about Ollama's one-at-a-time queue.
+- 3 x 5 x 6 = 90 runs. Every run is the same as before: 2 normal users start, the attack starts after 60 s, the users stop after 300 s. The attack is the same as before (flood: 20 at once for 3 minutes; resource: 2 requests with a ~5000 token prompt, then 2 that make the model write 2000 tokens).
+- Started by Windows Task Scheduler at 00:00, finished at 08:05, no run failed. Script: `./scripts/run-repeats.sh`, code at commit 749644a.
+
+The machine, so the numbers can be put in context: Lenovo ThinkPad, Intel Core i5-1145G7 (4 cores, 8 threads), 16 GB RAM (12 GB given to WSL 2), no GPU, plugged in the whole time, Windows 10 + WSL 2 Ubuntu, Docker 29.10.1. Ollama 0.40.19 with qwen2.5:0.5b (494M parameters, Q4_K_M, model id a8b0c5157701), Suricata 7.0.10, nginx 1.27 (60 requests per minute per IP, burst 20).
+
+What's measured, same as in the first round: for the users, every chat/generate request that started while the attack was running (for "no attack" the same part of the run), and from those the median (p50) and the slowest 5% (p95). For the attacker how many requests got an answer, how many got 429 from nginx and how many tokens it made Ollama read and write. For Suricata the seconds from the attacker's first request to the first alert about the attacker.
+
+### The numbers
+
+Mean of the 5 seeds, in brackets the lowest and the highest run. Parallel 1 here, the full table with 2 and 4 is in [repeats.md](repeats.md), and every single one of the 90 runs is in [repeats-runs.md](repeats-runs.md) (also as [csv](repeats-runs.csv)).
 
 | run | user p50 s | user p95 s | attacker ok | attacker 429 | attacker tokens | first alert s |
 |---|---|---|---|---|---|---|
@@ -15,20 +29,84 @@ Only parallel 1 here (that's what Ollama picked by itself in all my earlier runs
 | resource, no limit | 39.5 (29.77-47.03) | 56.11 (44.83-68.12) | 4 | 0 | 15363 | 15.09 (15.01-15.17) |
 | resource, rate limit | 39.07 (29.08-50.95) | 84.15 (61.6-107.87) | 4 | 0 | 15931 | 64.55 (37.92-101.0) |
 
-What holds up:
+![every run](repeats-latency.png)
 
-- The resource attack is still the worst by far: about 16 times the normal wait, in every seed. The rate limit doesn't change it at all (39.5 vs 39.1 s), it never rejected one of the 4 requests.
-- The rate limit against the flood also holds: the users' median halves (6.4 to 3.3 s) and the 5 runs barely move.
-- Parallel 2 and 4 don't save the users. During the resource attack the median was 39 to 45 s with any setting. More parallel only let the flood get more done (749, 1055 and 1482 requests for 1, 2 and 4), because the requests still share the same 8 CPU threads.
-- Suricata's first alert on the resource attack without nginx came after 15.0 to 15.3 s in all 30 runs. Something that exact is a timer, not my rules. That's what I'll look into next.
+To check which differences are real and which could just be random, I used an exact permutation test on the users' median: put the 10 values of two settings together, try all 252 ways to split them into two groups of 5, and count how often a split gives a difference at least as big as the real one. With 5 against 5 the smallest p possible is 0.008, which means every run of one side was above every run of the other. ([repeats-tests.md](repeats-tests.md))
 
-What changed: the first round said "about 2 minutes instead of 3 seconds". That night the laptop was on battery (the battery report shows it unplugged from 21:12 until it went to sleep at 8 % at 05:26), and Windows slows the CPU down on battery. The same 2000 token answer took 88 to 105 s then and 46 to 53 s now. So the 2 minutes were real for that night, but not a fair number. The plugged-in median is about 40 s. The idea stays the same, but the number is smaller and the first round below should be read with this in mind.
+| comparison (users' median) | A | B | A / B | p |
+|---|---|---|---|---|
+| resource attack vs no attack | 39.5 | 2.45 | 16.1 | 0.008 |
+| flood vs no attack | 6.4 | 2.45 | 2.6 | 0.008 |
+| flood: no limit vs rate limit | 6.4 | 3.28 | 1.95 | 0.008 |
+| resource: no limit vs rate limit | 39.5 | 39.07 | 1.01 | 0.913 |
+| resource: parallel 1 vs 4 | 39.5 | 40.85 | 0.97 | 0.817 |
+| flood: parallel 1 vs 4 | 6.4 | 7.38 | 0.87 | 0.008 |
+| no attack: parallel 1 vs 4 | 2.45 | 2.64 | 0.93 | 0.024 |
+
+### What the numbers show
+
+1. Four expensive requests hurt the users about 16 times, and it's not luck. The users' median went from 2.45 s to 39.5 s, and the best of the 5 attack runs (29.8 s) was still 11 times slower than the worst run without attack (2.6 s). The slowest 5% waited about a minute.
+
+2. Counting requests doesn't help against that at all. With the rate limit the median was 39.07 s against 39.5 s without it (p = 0.91, so no difference I can measure). nginx let all 4 attack requests through in all 15 resource runs with the limit, because 4 requests are nothing for 60 per minute. The p95 even looks worse with the limit (84 vs 56 s), but the ranges overlap a lot (62-108 vs 45-68) and it comes from only 8 to 10 user requests per run, so I don't read anything into that.
+
+3. Against the flood the rate limit works, every time. The median halved (6.4 to 3.3 s) and the 5 runs of the two sides don't even overlap. nginx answered 67,528 requests with 429 per run on average and let exactly 200 through (60 per minute for 3 minutes plus the burst of 20, so it does exactly what it's set to).
+
+4. The cost asymmetry holds too. The flood without limit needed 749 requests to make Ollama handle about 30,000 tokens. The resource attack got about 15,000 tokens with 4 requests, so about 3,840 tokens per request against 41. A limit that counts requests sees the flood as 190 times bigger. For the users the resource attack was 6 times worse.
+
+5. It's not just Ollama's queue. With 2 or 4 requests at the same time the users still waited 39 to 41 s during the resource attack (parallel 1 vs 4: p = 0.82). The requests don't wait in a line anymore, but they share the same 8 CPU threads, so a long request just makes all the others slower instead of making them wait. More parallel even made the flood worse for the users (6.4 to 7.4 s, p = 0.008), because the attacker got more done: 749, 1055 and 1482 answered flood requests with 1, 2 and 4.
+
+![parallel](repeats-parallel.png)
+
+6. Suricata's first alert on the resource attack without nginx came after 15.0 to 15.3 s, in all 15 runs, with every parallel setting. The requests themselves were very different in length (40 to 70 s), so the delay doesn't come from the request, it looks like a fixed timer in Suricata. Through nginx it was 30 to 106 s, because then it alerts on the attacker's own connection only when the request is finished. The flood was seen after 0.3 to 2.5 s. Why exactly 15 s is the next thing I'll look into.
+
+![alerts](repeats-alert.png)
+
+### Why the first round said 2 minutes
+
+The first round said a normal chat took about 2 minutes (130 s) during the resource attack. In the repeats it's about 40 s. The difference is not the seed: the laptop was on battery that night. The Windows battery report shows it was unplugged at 21:12 on 6 December, the first round ran at about 01:00, and the laptop went to sleep at 8 % battery at 05:26. On battery Windows slows the CPU down.
+
+You can see it directly in the attacker's long_output requests, which are exactly the same request every time (51 token prompt, 2000 tokens out): on 7 December the laptop wrote 21 tokens per second (4 requests, 19-23), on 10 December 39 tokens per second (20 requests, 26-44). So it was about half as fast, and with half the speed everything waits longer and the queue gets worse, which is enough to explain most of the jump from 40 s to 130 s (the first round was also only one run with one seed).
+
+![speed](repeats-speed.png)
+
+So the 130 s was real for that night but not a fair number, and I don't use it anymore. From now on all runs are plugged in, and I'll keep checking the write speed as a sanity check.
+
+### What these numbers don't show
+
+- It's one laptop and one very small model on CPU. With a GPU everything is a lot faster. The ratio (one expensive request against many cheap ones) should stay, because it comes from the tokens, but I haven't measured it on a GPU or with a bigger model.
+- The normal users are my own script with 2 users. Real users send other things.
+- During the resource attack the users only finish 8 to 10 requests per run, so a single run's p95 is almost the slowest request. That's why I look at 5 runs.
+- 5 runs per setting is enough to see the big differences (16x, 2x) but not small ones. Where p is above 0.05 I say "can't tell", not "no effect".
+- Suricata's rules are mine and fit my own attack scripts. The timing finding (15 s) is about Suricata, not about my rules, but the "it caught every attack" part would look different against an attacker who knows the rules.
+
+### Checking the numbers yourself
+
+Everything in this section comes from scripts in the repo, nothing is typed in by hand. The raw data of all 90 runs plus the 6 runs of the first round is in the release [data-2026-12-10](https://github.com/enessyasar5-ui/llm-netsec-lab/releases/tag/data-2026-12-10) (`repeats-raw.tar.gz`, 18 MB, sha256 `fd2e88a02fe3bd81723a3359020abd3b73fad2b6c44b66b030d43b06b3e891f9`). It has meta.json, the users' and the attacker's logs and Suricata's alerts for every run. Left out are Suricata's flow/stats events and the nginx logs (together about 2 GB), the analysis doesn't use them.
+
+```bash
+mkdir -p logs/check && tar -C logs/check -xzf repeats-raw.tar.gz
+docker compose --profile analysis run --rm analysis python analysis/repeats.py logs/check
+```
+
+I checked it: the tables, the csv and the charts that come out of the archive are byte for byte the same as the ones here. To run the whole thing again: `./scripts/run-repeats.sh` (about 8 hours, plugged in).
+
+### Where this sits next to existing work
+
+None of this is a new attack and none of it is a new idea:
+
+- That a request limit doesn't see the cost of a request is OWASP LLM10:2025 Unbounded Consumption.
+- Making a model write as long as possible is studied a lot, for example Engorgio ([arXiv 2412.19394](https://arxiv.org/abs/2412.19394)), AutoDoS ([arXiv 2412.13879](https://arxiv.org/abs/2412.13879)) and ThinkTrap ([arXiv 2512.07086](https://arxiv.org/abs/2512.07086)). My attacks are much simpler than those.
+- Attacking the serving scheduler instead of the model is [arXiv 2602.07878](https://arxiv.org/abs/2602.07878), on GPU serving frameworks.
+- Sharing a server fairly by tokens instead of requests is the Virtual Token Counter ([Sheng et al., OSDI 2024](https://www.usenix.org/conference/osdi24/presentation/sheng)), with follow-ups like Equinox ([arXiv 2508.16646](https://arxiv.org/abs/2508.16646)) and FairServe ([arXiv 2411.15997](https://arxiv.org/abs/2411.15997)).
+- That self-hosted Ollama servers are open on the internet in large numbers was shown by Cisco Talos, Censys and others in 2025 and 2026.
+
+What I haven't seen is the defender's side measured with the classic tools a small team would actually put in front of a self-hosted model (an IDS and a request rate limit), with repeated runs and the raw data published. That's what this lab adds, and it's a small thing: a reproducible measurement, not a new method.
 
 ## First round (7 December 2026, one run each, on battery)
 
 First full run of the experiments, 7 December 2026. Everything here comes from `./scripts/run-experiments.sh` and `./scripts/analyze.sh`; the raw logs stay on my machine (`results/runs/`, not in git).
 
-## Setup
+### Setup
 
 Six runs, one after the other on the same laptop (8 CPU threads, no GPU, qwen2.5:0.5b):
 
@@ -37,7 +115,7 @@ Six runs, one after the other on the same laptop (8 CPU threads, no GPU, qwen2.5
 
 In every run the normal users (2 users, same seed every time, so they do the same things) start first, the attack starts after 60 seconds, and the users stop after 5 minutes. Suricata listens the whole time. The numbers for the users are for their chat/generate requests that started while the attack was running (for "no attack": the same part of the run).
 
-## The numbers
+### The numbers
 
 | run | user p50 | user p95 | user TTFT p95 | user errors | attacker ok / 429 | attacker tokens | alerts on attacker | false alarms | first alert |
 |---|---|---|---|---|---|---|---|---|---|
@@ -54,7 +132,7 @@ In every run the normal users (2 users, same seed every time, so they do the sam
 
 ![resource timeline](timeline-resource.png)
 
-## What I see in it
+### What I see in it
 
 **The resource attack is by far the worst, and the rate limit does nothing against it.** Four requests made a normal chat request take about 2 minutes instead of 3 seconds. In the 4 minutes the users kept going after the attack started, they could only send 4 chat/generate requests, against 28 in the same 4 minutes without an attack, because each one waited so long. nginx let all 4 attack requests through, because 4 requests is far under 60 per minute. (The bars for "resource" are a bit lower with the rate limit, but that's not the rate limit: it rejected nothing. With only 4 user requests per run, the difference is just timing.)
 
@@ -70,7 +148,7 @@ In every run the normal users (2 users, same seed every time, so they do the sam
 
 **So, for my main question:** the classic tools see something, but not the right thing at the right time. Counting requests (nginx, and Suricata's flood rule) stops lots of cheap requests and misses a few expensive ones. Reading the request (Suricata's cost rules) finds the expensive ones, but too late and without blocking. What's missing is a check that estimates the cost of a request **before** it reaches the model and can say no. That's the next step after v1.
 
-## Limits of these results
+### Limits of these results
 
 - One run per scenario, on CPU, on a laptop. The exact seconds would be different on other hardware; with a GPU everything is faster but the cost per token still adds up the same way.
 - During the resource attack the users only finished 4 requests per run, so p50/p95 there come from 4 values.

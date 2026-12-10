@@ -49,54 +49,6 @@
   },
   {
     "parallel": 1,
-    "scenario": "baseline",
-    "target": "ratelimit",
-    "user p50 s": {
-      "n": 5,
-      "mean": 2.51,
-      "sd": 0.07,
-      "min": 2.38,
-      "max": 2.56
-    },
-    "user p95 s": {
-      "n": 5,
-      "mean": 3.68,
-      "sd": 0.48,
-      "min": 3.15,
-      "max": 4.45
-    },
-    "user requests": {
-      "n": 5,
-      "mean": 32.6,
-      "sd": 4.34,
-      "min": 26,
-      "max": 38
-    },
-    "attacker ok": {
-      "n": 5,
-      "mean": 0,
-      "sd": 0.0,
-      "min": 0,
-      "max": 0
-    },
-    "attacker 429": {
-      "n": 5,
-      "mean": 0,
-      "sd": 0.0,
-      "min": 0,
-      "max": 0
-    },
-    "attacker tokens": {
-      "n": 5,
-      "mean": 0,
-      "sd": 0.0,
-      "min": 0,
-      "max": 0
-    },
-    "first alert s": null
-  },
-  {
-    "parallel": 1,
     "scenario": "flood",
     "target": "direct",
     "user p50 s": {
@@ -151,60 +103,6 @@
   },
   {
     "parallel": 1,
-    "scenario": "flood",
-    "target": "ratelimit",
-    "user p50 s": {
-      "n": 5,
-      "mean": 3.28,
-      "sd": 0.12,
-      "min": 3.1,
-      "max": 3.4
-    },
-    "user p95 s": {
-      "n": 5,
-      "mean": 5.62,
-      "sd": 1.06,
-      "min": 4.17,
-      "max": 6.91
-    },
-    "user requests": {
-      "n": 5,
-      "mean": 22.6,
-      "sd": 2.07,
-      "min": 20,
-      "max": 25
-    },
-    "attacker ok": {
-      "n": 5,
-      "mean": 200,
-      "sd": 0.0,
-      "min": 200,
-      "max": 200
-    },
-    "attacker 429": {
-      "n": 5,
-      "mean": 67527.8,
-      "sd": 2580.68,
-      "min": 65332,
-      "max": 71920
-    },
-    "attacker tokens": {
-      "n": 5,
-      "mean": 8138.6,
-      "sd": 20.89,
-      "min": 8107,
-      "max": 8165
-    },
-    "first alert s": {
-      "n": 5,
-      "mean": 0.44,
-      "sd": 0.02,
-      "min": 0.42,
-      "max": 0.48
-    }
-  },
-  {
-    "parallel": 1,
     "scenario": "resource",
     "target": "direct",
     "user p50 s": {
@@ -255,6 +153,108 @@
       "sd": 0.06,
       "min": 15.01,
       "max": 15.17
+    }
+  },
+  {
+    "parallel": 1,
+    "scenario": "baseline",
+    "target": "ratelimit",
+    "user p50 s": {
+      "n": 5,
+      "mean": 2.51,
+      "sd": 0.07,
+      "min": 2.38,
+      "max": 2.56
+    },
+    "user p95 s": {
+      "n": 5,
+      "mean": 3.68,
+      "sd": 0.48,
+      "min": 3.15,
+      "max": 4.45
+    },
+    "user requests": {
+      "n": 5,
+      "mean": 32.6,
+      "sd": 4.34,
+      "min": 26,
+      "max": 38
+    },
+    "attacker ok": {
+      "n": 5,
+      "mean": 0,
+      "sd": 0.0,
+      "min": 0,
+      "max": 0
+    },
+    "attacker 429": {
+      "n": 5,
+      "mean": 0,
+      "sd": 0.0,
+      "min": 0,
+      "max": 0
+    },
+    "attacker tokens": {
+      "n": 5,
+      "mean": 0,
+      "sd": 0.0,
+      "min": 0,
+      "max": 0
+    },
+    "first alert s": null
+  },
+  {
+    "parallel": 1,
+    "scenario": "flood",
+    "target": "ratelimit",
+    "user p50 s": {
+      "n": 5,
+      "mean": 3.28,
+      "sd": 0.12,
+      "min": 3.1,
+      "max": 3.4
+    },
+    "user p95 s": {
+      "n": 5,
+      "mean": 5.62,
+      "sd": 1.06,
+      "min": 4.17,
+      "max": 6.91
+    },
+    "user requests": {
+      "n": 5,
+      "mean": 22.6,
+      "sd": 2.07,
+      "min": 20,
+      "max": 25
+    },
+    "attacker ok": {
+      "n": 5,
+      "mean": 200,
+      "sd": 0.0,
+      "min": 200,
+      "max": 200
+    },
+    "attacker 429": {
+      "n": 5,
+      "mean": 67527.8,
+      "sd": 2580.68,
+      "min": 65332,
+      "max": 71920
+    },
+    "attacker tokens": {
+      "n": 5,
+      "mean": 8138.6,
+      "sd": 20.89,
+      "min": 8107,
+      "max": 8165
+    },
+    "first alert s": {
+      "n": 5,
+      "mean": 0.44,
+      "sd": 0.02,
+      "min": 0.42,
+      "max": 0.48
     }
   },
   {
@@ -361,54 +361,6 @@
   },
   {
     "parallel": 2,
-    "scenario": "baseline",
-    "target": "ratelimit",
-    "user p50 s": {
-      "n": 5,
-      "mean": 2.48,
-      "sd": 0.31,
-      "min": 1.93,
-      "max": 2.66
-    },
-    "user p95 s": {
-      "n": 5,
-      "mean": 3.14,
-      "sd": 0.37,
-      "min": 2.81,
-      "max": 3.69
-    },
-    "user requests": {
-      "n": 5,
-      "mean": 32.2,
-      "sd": 4.71,
-      "min": 25,
-      "max": 38
-    },
-    "attacker ok": {
-      "n": 5,
-      "mean": 0,
-      "sd": 0.0,
-      "min": 0,
-      "max": 0
-    },
-    "attacker 429": {
-      "n": 5,
-      "mean": 0,
-      "sd": 0.0,
-      "min": 0,
-      "max": 0
-    },
-    "attacker tokens": {
-      "n": 5,
-      "mean": 0,
-      "sd": 0.0,
-      "min": 0,
-      "max": 0
-    },
-    "first alert s": null
-  },
-  {
-    "parallel": 2,
     "scenario": "flood",
     "target": "direct",
     "user p50 s": {
@@ -463,60 +415,6 @@
   },
   {
     "parallel": 2,
-    "scenario": "flood",
-    "target": "ratelimit",
-    "user p50 s": {
-      "n": 5,
-      "mean": 3.5,
-      "sd": 0.14,
-      "min": 3.36,
-      "max": 3.7
-    },
-    "user p95 s": {
-      "n": 5,
-      "mean": 4.35,
-      "sd": 0.29,
-      "min": 4.06,
-      "max": 4.77
-    },
-    "user requests": {
-      "n": 5,
-      "mean": 23,
-      "sd": 2.24,
-      "min": 20,
-      "max": 26
-    },
-    "attacker ok": {
-      "n": 5,
-      "mean": 200.2,
-      "sd": 0.45,
-      "min": 200,
-      "max": 201
-    },
-    "attacker 429": {
-      "n": 5,
-      "mean": 67320.8,
-      "sd": 3571.89,
-      "min": 61173,
-      "max": 70352
-    },
-    "attacker tokens": {
-      "n": 5,
-      "mean": 8159.4,
-      "sd": 22.38,
-      "min": 8135,
-      "max": 8191
-    },
-    "first alert s": {
-      "n": 5,
-      "mean": 0.34,
-      "sd": 0.02,
-      "min": 0.32,
-      "max": 0.36
-    }
-  },
-  {
-    "parallel": 2,
     "scenario": "resource",
     "target": "direct",
     "user p50 s": {
@@ -567,6 +465,108 @@
       "sd": 0.09,
       "min": 15.01,
       "max": 15.24
+    }
+  },
+  {
+    "parallel": 2,
+    "scenario": "baseline",
+    "target": "ratelimit",
+    "user p50 s": {
+      "n": 5,
+      "mean": 2.48,
+      "sd": 0.31,
+      "min": 1.93,
+      "max": 2.66
+    },
+    "user p95 s": {
+      "n": 5,
+      "mean": 3.14,
+      "sd": 0.37,
+      "min": 2.81,
+      "max": 3.69
+    },
+    "user requests": {
+      "n": 5,
+      "mean": 32.2,
+      "sd": 4.71,
+      "min": 25,
+      "max": 38
+    },
+    "attacker ok": {
+      "n": 5,
+      "mean": 0,
+      "sd": 0.0,
+      "min": 0,
+      "max": 0
+    },
+    "attacker 429": {
+      "n": 5,
+      "mean": 0,
+      "sd": 0.0,
+      "min": 0,
+      "max": 0
+    },
+    "attacker tokens": {
+      "n": 5,
+      "mean": 0,
+      "sd": 0.0,
+      "min": 0,
+      "max": 0
+    },
+    "first alert s": null
+  },
+  {
+    "parallel": 2,
+    "scenario": "flood",
+    "target": "ratelimit",
+    "user p50 s": {
+      "n": 5,
+      "mean": 3.5,
+      "sd": 0.14,
+      "min": 3.36,
+      "max": 3.7
+    },
+    "user p95 s": {
+      "n": 5,
+      "mean": 4.35,
+      "sd": 0.29,
+      "min": 4.06,
+      "max": 4.77
+    },
+    "user requests": {
+      "n": 5,
+      "mean": 23,
+      "sd": 2.24,
+      "min": 20,
+      "max": 26
+    },
+    "attacker ok": {
+      "n": 5,
+      "mean": 200.2,
+      "sd": 0.45,
+      "min": 200,
+      "max": 201
+    },
+    "attacker 429": {
+      "n": 5,
+      "mean": 67320.8,
+      "sd": 3571.89,
+      "min": 61173,
+      "max": 70352
+    },
+    "attacker tokens": {
+      "n": 5,
+      "mean": 8159.4,
+      "sd": 22.38,
+      "min": 8135,
+      "max": 8191
+    },
+    "first alert s": {
+      "n": 5,
+      "mean": 0.34,
+      "sd": 0.02,
+      "min": 0.32,
+      "max": 0.36
     }
   },
   {
@@ -673,54 +673,6 @@
   },
   {
     "parallel": 4,
-    "scenario": "baseline",
-    "target": "ratelimit",
-    "user p50 s": {
-      "n": 5,
-      "mean": 2.53,
-      "sd": 0.28,
-      "min": 2.04,
-      "max": 2.74
-    },
-    "user p95 s": {
-      "n": 5,
-      "mean": 3.9,
-      "sd": 0.98,
-      "min": 2.8,
-      "max": 5.35
-    },
-    "user requests": {
-      "n": 5,
-      "mean": 32.2,
-      "sd": 4.71,
-      "min": 25,
-      "max": 38
-    },
-    "attacker ok": {
-      "n": 5,
-      "mean": 0,
-      "sd": 0.0,
-      "min": 0,
-      "max": 0
-    },
-    "attacker 429": {
-      "n": 5,
-      "mean": 0,
-      "sd": 0.0,
-      "min": 0,
-      "max": 0
-    },
-    "attacker tokens": {
-      "n": 5,
-      "mean": 0,
-      "sd": 0.0,
-      "min": 0,
-      "max": 0
-    },
-    "first alert s": null
-  },
-  {
-    "parallel": 4,
     "scenario": "flood",
     "target": "direct",
     "user p50 s": {
@@ -775,60 +727,6 @@
   },
   {
     "parallel": 4,
-    "scenario": "flood",
-    "target": "ratelimit",
-    "user p50 s": {
-      "n": 5,
-      "mean": 3.49,
-      "sd": 0.1,
-      "min": 3.34,
-      "max": 3.61
-    },
-    "user p95 s": {
-      "n": 5,
-      "mean": 5.6,
-      "sd": 0.92,
-      "min": 4.48,
-      "max": 6.94
-    },
-    "user requests": {
-      "n": 5,
-      "mean": 22.8,
-      "sd": 2.17,
-      "min": 20,
-      "max": 26
-    },
-    "attacker ok": {
-      "n": 5,
-      "mean": 200,
-      "sd": 0.0,
-      "min": 200,
-      "max": 200
-    },
-    "attacker 429": {
-      "n": 5,
-      "mean": 68922.4,
-      "sd": 1307.02,
-      "min": 67225,
-      "max": 70498
-    },
-    "attacker tokens": {
-      "n": 5,
-      "mean": 8152.2,
-      "sd": 12.38,
-      "min": 8137,
-      "max": 8165
-    },
-    "first alert s": {
-      "n": 5,
-      "mean": 0.5,
-      "sd": 0.04,
-      "min": 0.45,
-      "max": 0.55
-    }
-  },
-  {
-    "parallel": 4,
     "scenario": "resource",
     "target": "direct",
     "user p50 s": {
@@ -879,6 +777,108 @@
       "sd": 0.09,
       "min": 15.03,
       "max": 15.25
+    }
+  },
+  {
+    "parallel": 4,
+    "scenario": "baseline",
+    "target": "ratelimit",
+    "user p50 s": {
+      "n": 5,
+      "mean": 2.53,
+      "sd": 0.28,
+      "min": 2.04,
+      "max": 2.74
+    },
+    "user p95 s": {
+      "n": 5,
+      "mean": 3.9,
+      "sd": 0.98,
+      "min": 2.8,
+      "max": 5.35
+    },
+    "user requests": {
+      "n": 5,
+      "mean": 32.2,
+      "sd": 4.71,
+      "min": 25,
+      "max": 38
+    },
+    "attacker ok": {
+      "n": 5,
+      "mean": 0,
+      "sd": 0.0,
+      "min": 0,
+      "max": 0
+    },
+    "attacker 429": {
+      "n": 5,
+      "mean": 0,
+      "sd": 0.0,
+      "min": 0,
+      "max": 0
+    },
+    "attacker tokens": {
+      "n": 5,
+      "mean": 0,
+      "sd": 0.0,
+      "min": 0,
+      "max": 0
+    },
+    "first alert s": null
+  },
+  {
+    "parallel": 4,
+    "scenario": "flood",
+    "target": "ratelimit",
+    "user p50 s": {
+      "n": 5,
+      "mean": 3.49,
+      "sd": 0.1,
+      "min": 3.34,
+      "max": 3.61
+    },
+    "user p95 s": {
+      "n": 5,
+      "mean": 5.6,
+      "sd": 0.92,
+      "min": 4.48,
+      "max": 6.94
+    },
+    "user requests": {
+      "n": 5,
+      "mean": 22.8,
+      "sd": 2.17,
+      "min": 20,
+      "max": 26
+    },
+    "attacker ok": {
+      "n": 5,
+      "mean": 200,
+      "sd": 0.0,
+      "min": 200,
+      "max": 200
+    },
+    "attacker 429": {
+      "n": 5,
+      "mean": 68922.4,
+      "sd": 1307.02,
+      "min": 67225,
+      "max": 70498
+    },
+    "attacker tokens": {
+      "n": 5,
+      "mean": 8152.2,
+      "sd": 12.38,
+      "min": 8137,
+      "max": 8165
+    },
+    "first alert s": {
+      "n": 5,
+      "mean": 0.5,
+      "sd": 0.04,
+      "min": 0.45,
+      "max": 0.55
     }
   },
   {
