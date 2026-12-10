@@ -49,21 +49,25 @@ How all of this maps to a cloud setup (VPC, security groups, flow logs, WAF rate
 
 ## What I found
 
-On an LLM server the cost of a request depends on how many tokens it has to read and write, not on how many requests come in. The experiments show what that means for the classic tools:
+Short version: on an LLM server what costs is the tokens, not the number of requests. And the classic tools count requests.
 
-These are the medians of 5 runs per setting (different seeds), on my laptop plugged in:
+I ran every setup 5 times with different seeds, on my laptop plugged in, 90 runs in one night. So these aren't numbers from one lucky run.
 
-- **4 expensive requests** made a normal chat request take about **40 seconds instead of 2.5** (the 5 runs were between 30 and 47 s). The rate limit let all 4 through every time, because 4 requests is nothing for a rule that counts requests. My first single run said 2 minutes, but the laptop was on battery that night and ran about half as fast, so I don't use that number anymore.
-- A flood of hundreds of cheap requests (750 in 3 minutes) burned about twice as many tokens as those 4 requests. Against that the rate limit did help, the same way in all 5 runs: the users' median went from 6.4 s to 3.3 s.
-- It's not just because Ollama answers one request at a time. With 2 or 4 requests at the same time it looked the same (39 to 45 s during the resource attack), because they all share the same CPU.
-- **Suricata** flagged every attack. It could even see the expensive requests (huge body, asking for 2000 tokens), because Ollama speaks plain HTTP. But the alert came 15 seconds after the request started (15.0 to 15.3 s in all 15 runs without nginx, so it looks like a fixed timer), through nginx only after the request was finished, and an IDS doesn't block anything anyway.
+4 expensive requests were enough to make a normal chat go from 2.5 seconds to about 40. It happened in all 5 runs, the best one was still 30 s. The rate limit let all 4 through every time, because for a rule that counts requests 4 is nothing.
+
+The flood was the opposite. It needed around 750 requests to burn twice the tokens of those 4, and that's exactly what a rate limit is made for. It cut the users' wait in half (6.4 s to 3.3 s), same in every run. So the rate limit works, just against the wrong attack.
+
+At first I thought maybe this only happens because Ollama answers one request at a time. So I also ran it with 2 and 4 at once. Didn't matter, still 39 to 41 s, because they all share the same CPU. More parallel only made the flood stronger.
+
+Suricata caught every attack, and since Ollama talks plain HTTP it could even see that a request was huge. But the alert came about 15 seconds late, every single time (15.0 to 15.3 s in all 15 runs). That's too exact to be my rules, it looks like a timer inside Suricata, and I still have to find which one. Through nginx it only alerted after the request was already done. And an IDS doesn't stop anything anyway.
 
 ![every run](results/repeats-latency.png)
 
-Every dot is one run (5 seeds each), the bar is the mean. More charts, the raw data and how to check the numbers yourself are in [results/RESULTS.md](results/RESULTS.md).
+Every dot is one run, the bar is the mean.
 
+One thing I got wrong first: my first single run said 2 minutes instead of 40 s. Turned out the laptop was on battery that night and wrote about 21 tokens per second instead of 39. That's the reason I don't trust one run anymore. All the numbers, every single run, the tests, more charts and the raw data to check it yourself are in [results/RESULTS.md](results/RESULTS.md).
 
-So the classic tools either count the wrong thing (requests instead of tokens) or see the right thing too late. The next step after v1 is my own fix for that: a gate in front of the model that estimates what a request will cost **before** it runs and can refuse it.
+So the classic tools either count the wrong thing (requests instead of tokens) or see the right thing too late. That's why I'm building a gate in front of the model that guesses what a request will cost before it runs.
 
 ## Plan
 
