@@ -59,7 +59,7 @@ The flood was the opposite. It needed around 750 requests to burn twice the toke
 
 At first I thought maybe this only happens because Ollama answers one request at a time. So I also ran it with 2 and 4 at once. Didn't matter, still 39 to 41 s, because they all share the same CPU. More parallel only made the flood stronger.
 
-Suricata caught every attack, and since Ollama talks plain HTTP it could even see that a request was huge. But the alert came about 15 seconds late, every single time (15.0 to 15.3 s in all 15 runs). That's too exact to be my rules, it looks like a timer inside Suricata, and I still have to find which one. Through nginx it only alerted after the request was already done. And an IDS doesn't stop anything anyway.
+Suricata caught every attack, and since Ollama talks plain HTTP it could even see that a request was huge. But the alert came about 15 seconds late, every single time (15.0 to 15.3 s in all 15 runs). That's too exact to be my rules, so I recorded the traffic and looked. Ollama sends a TCP keep-alive every 15 seconds on a quiet connection, and Suricata only ran the body rules when the attacker's side sent its next packet, which was the answer to that keep-alive. So the 15 seconds come from the server's keep-alive and not from a Suricata setting, and I don't know why Suricata waits for that packet. Through nginx it only alerted after the request was already done. And an IDS doesn't stop anything anyway.
 
 ![every run](results/repeats-latency.png)
 
