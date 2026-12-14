@@ -12,6 +12,7 @@ import time
 
 import budget
 import httpx
+import line
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
@@ -29,19 +30,40 @@ def settings_from_env():
         "max_output": int(os.environ.get("MAX_OUTPUT", "512")),
         "max_ctx": int(os.environ.get("MAX_CTX", "4096")),
         "log_file": os.environ.get("LOG_FILE", "/logs/gate/decisions.jsonl"),
+        "queue": os.environ.get("GATE_QUEUE", "off"),
+        # should be the same as ollama's OLLAMA_NUM_PARALLEL
+        "slots": int(os.environ.get("GATE_SLOTS", "1")),
     }
 
 
+class Answer(StreamingResponse):
+    # calls on_end however the response ends. A finally inside the generator isn't
+    # enough: if the user is already gone, the generator never even starts
+    def __init__(self, *args, on_end, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.on_end = on_end
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            self.on_end()
+
+
 def create_app(upstream, mode, capacity, per_minute, max_output, max_ctx, log_file,
-               transport=None, clock=time.monotonic):
+               transport=None, clock=time.monotonic, queue="off", slots=1):
     if mode not in ("shadow", "enforce"):
         raise ValueError(f"GATE_MODE has to be shadow or enforce, not {mode!r}")
+    if queue not in ("off", "on"):
+        raise ValueError(f"GATE_QUEUE has to be off or on, not {queue!r}")
+    turns = line.Turns(slots, clock=clock) if queue == "on" else None
     app = FastAPI()
     budgets = budget.Budgets(capacity, per_minute, clock)
     # long timeout: a long answer on CPU can take minutes
     client = httpx.AsyncClient(base_url=upstream, transport=transport,
                                timeout=httpx.Timeout(900, connect=10))
     app.state.budgets = budgets
+    app.state.turns = turns
 
     def write_log(entry):
         line = json.dumps(entry)
@@ -118,6 +140,24 @@ def create_app(upstream, mode, capacity, per_minute, max_output, max_ctx, log_fi
             else:
                 entry["decision"] = "would_reject"
 
+        # only chat and generate wait in the line, the rest is cheap. Ollama keeps
+        # doing them one at a time anyway, the line just decides the order
+        queued = turns is not None and path in budget.GENERATING
+        if queued:
+            waiting_since = time.time()
+            my_turn = await turns.wait(estimate, request.is_disconnected)
+            entry["waited_ms"] = round((time.time() - waiting_since) * 1000)
+            if not my_turn:
+                if reserved:
+                    budgets.give_back(user, reserved)
+                entry.update(decision="left_the_line", status=499)
+                write_log(entry)
+                return JSONResponse({"error": "client went away"}, status_code=499)
+
+        def free_slot():
+            if queued:
+                turns.done()
+
         upstream_req = client.build_request(
             request.method, path, content=raw, params=request.query_params,
             headers={"content-type": request.headers.get("content-type", "application/json")})
@@ -128,7 +168,11 @@ def create_app(upstream, mode, capacity, per_minute, max_output, max_ctx, log_fi
                 budgets.give_back(user, reserved)
             entry.update(status=502, error=type(e).__name__)
             write_log(entry)
+            free_slot()
             return JSONResponse({"error": "ollama not reachable"}, status_code=502)
+        except BaseException:
+            free_slot()
+            raise
         entry["status"] = resp.status_code
 
         async def pass_through():
@@ -144,8 +188,8 @@ def create_app(upstream, mode, capacity, per_minute, max_output, max_ctx, log_fi
                 await resp.aclose()
                 settle(entry, user, reserved, last, start)
 
-        return StreamingResponse(pass_through(), status_code=resp.status_code,
-                                 media_type=resp.headers.get("content-type"))
+        return Answer(pass_through(), status_code=resp.status_code,
+                      media_type=resp.headers.get("content-type"), on_end=free_slot)
 
     return app
 

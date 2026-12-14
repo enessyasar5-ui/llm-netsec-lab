@@ -1,9 +1,10 @@
+import asyncio
 import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "gate"))
 
-from line import Line
+from line import Line, Turns
 
 
 class FakeClock:
@@ -49,3 +50,41 @@ def test_someone_who_hung_up_is_skipped():
     assert line.pop() == "still here"
     assert line.pop() is None
     assert len(line) == 0
+
+
+async def here():
+    return False
+
+
+async def hung_up():
+    return True
+
+
+def test_turns_lets_the_cheap_one_pass():
+    async def run():
+        turns = Turns(slots=1)
+        order = []
+
+        async def request(name, cost):
+            assert await turns.wait(cost, here, check_every=0.01)
+            order.append(name)
+            await asyncio.sleep(0.01)
+            turns.done()
+
+        running = asyncio.create_task(request("running", 100))
+        await asyncio.sleep(0)
+        await asyncio.gather(running, request("summary", 2650), request("hi", 780))
+        return order, turns.free
+
+    assert asyncio.run(run()) == (["running", "hi", "summary"], 1)
+
+
+def test_hanging_up_in_the_line_does_not_lose_the_slot():
+    async def run():
+        turns = Turns(slots=1)
+        assert await turns.wait(100, here)
+        assert not await turns.wait(100, hung_up, check_every=0.01)
+        turns.done()
+        return turns.free, len(turns.line)
+
+    assert asyncio.run(run()) == (1, 0)

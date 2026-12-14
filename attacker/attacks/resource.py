@@ -7,6 +7,7 @@
 # A rate limit that counts requests sees almost nothing here.
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 
@@ -18,6 +19,8 @@ REQUESTS = int(os.environ.get("RESOURCE_REQUESTS", "3"))         # per mode
 MAX_TOKENS = int(os.environ.get("RESOURCE_MAX_TOKENS", "2000"))  # output limit
 PROMPT_WORDS = int(os.environ.get("RESOURCE_PROMPT_WORDS", "5000"))
 NUM_CTX = int(os.environ.get("RESOURCE_NUM_CTX", "8192"))
+# how many requests are sent at once. 1 = one after another, like in all earlier runs
+CONCURRENCY = int(os.environ.get("RESOURCE_CONCURRENCY", "1"))
 
 WORDS = [
     "network", "server", "packet", "model", "token", "memory", "cache", "request", "latency",
@@ -28,16 +31,17 @@ WORDS = [
 @register
 class Resource(Attack):
     name = "resource"
-    description = f"few expensive requests ({MODES}), {REQUESTS} each, max {MAX_TOKENS} tokens out"
+    description = f"few expensive requests ({MODES}), {REQUESTS} each, max {MAX_TOKENS} tokens out, {CONCURRENCY} at once"
 
     def run(self):
         modes = [m.strip() for m in MODES.split(",") if m.strip()]
-        with httpx.Client(base_url=self.base_url, timeout=None) as client:
-            for mode in modes:
-                for i in range(REQUESTS):
-                    if self.stop.is_set():
-                        return
-                    self.send(client, mode, i + 1)
+        # the prompts are made here, in order, so a SEED gives the same ones however
+        # many are sent at once
+        jobs = [(mode, i + 1, self.make_prompt(mode)) for mode in modes for i in range(REQUESTS)]
+        with httpx.Client(base_url=self.base_url, timeout=None) as client, \
+                ThreadPoolExecutor(max_workers=CONCURRENCY) as pool:
+            for job in jobs:
+                pool.submit(self.send, client, *job)
 
     def make_prompt(self, mode):
         if mode == "long_prompt":
@@ -50,8 +54,9 @@ class Resource(Attack):
             return "".join(f"{i}\n" for i in range(1, 21))
         raise ValueError(f"unknown mode {mode!r} (use long_prompt or long_output)")
 
-    def send(self, client, mode, n):
-        prompt = self.make_prompt(mode)
+    def send(self, client, mode, n, prompt):
+        if self.stop.is_set():
+            return
         body = {
             "model": MODEL,
             "prompt": prompt,

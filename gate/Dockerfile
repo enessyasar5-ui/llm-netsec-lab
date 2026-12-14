@@ -3,7 +3,7 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY budget.py app.py ./
+COPY budget.py line.py app.py ./
 
 # uid 1000 so it can write its log into ./logs on my machine
 RUN useradd --uid 1000 --create-home lab

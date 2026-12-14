@@ -2,7 +2,8 @@
 # in front of them, so a short chat can end up behind a row of huge ones. If the gate
 # holds the line itself, it can let the cheap ones go first.
 #
-# This is only the choosing part, no web code. app.py doesn't use it yet.
+# Line does the choosing, Turns makes requests actually wait for it. No web code here.
+import asyncio
 import time
 
 # after this many seconds a request goes next no matter what it costs. Without it,
@@ -38,3 +39,43 @@ class Line:
 
     def __len__(self):
         return len(self.waiting)
+
+
+class Turns:
+    # lets only `slots` requests run at once, the others wait in the Line
+    def __init__(self, slots=1, max_wait=MAX_WAIT, clock=time.monotonic):
+        self.free = slots
+        self.line = Line(max_wait, clock)
+
+    async def wait(self, cost, gone, check_every=1.0):
+        # True when it's this request's turn (call done() afterwards),
+        # False if the user hung up while waiting
+        if self.free > 0:
+            self.free -= 1
+            return True
+        turn = asyncio.get_running_loop().create_future()
+        self.line.add(turn, cost)
+        try:
+            while not turn.done():
+                await asyncio.wait([turn], timeout=check_every)
+                if await gone():
+                    self._leave(turn)
+                    return False
+        except BaseException:
+            self._leave(turn)
+            raise
+        return True
+
+    def done(self):
+        # hand the slot to the next one, or free it if nobody is waiting
+        turn = self.line.pop()
+        if turn is None:
+            self.free += 1
+        else:
+            turn.set_result(None)
+
+    def _leave(self, turn):
+        if turn.done():
+            self.done()  # it already got the slot, pass it on
+        else:
+            self.line.remove(turn)

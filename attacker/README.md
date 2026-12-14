@@ -52,7 +52,7 @@ So two requests did far more damage than 121. A limit that counts requests would
 - `ATTACK` which attacks to run (default `recon`)
 - `MODEL` the model the attacks ask for (default `qwen2.5:0.5b`)
 - `FLOOD_DURATION`, `FLOOD_CONCURRENCY`
-- `RESOURCE_MODE` (`long_prompt`, `long_output` or both, comma separated), `RESOURCE_REQUESTS` (per mode, default 3), `RESOURCE_MAX_TOKENS`, `RESOURCE_PROMPT_WORDS` (default 5000), `RESOURCE_NUM_CTX`
+- `RESOURCE_MODE` (`long_prompt`, `long_output` or both, comma separated), `RESOURCE_REQUESTS` (per mode, default 3), `RESOURCE_MAX_TOKENS`, `RESOURCE_PROMPT_WORDS` (default 5000), `RESOURCE_NUM_CTX`, `RESOURCE_CONCURRENCY` (how many are sent at once, default 1 = one after another)
 - `ADMIN_PULL_MODEL` what the admin attack asks the server to download (default a made-up name, so nothing is downloaded)
 - `TARGET` where the attack goes: Ollama directly (default) or `http://ratelimit:8080` to go through the rate limit
 - `SEED`, `LOG_FILE`

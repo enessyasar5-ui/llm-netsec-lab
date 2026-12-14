@@ -16,11 +16,23 @@ Shadow is the default on purpose. First I want to see how many normal requests i
 
 Every decision goes to `logs/gate/decisions.jsonl` (guess, real counts, what it changed, budget left).
 
+## The line (off by default)
+
+Ollama works on one request at a time, so a short chat can end up waiting behind a row of huge ones. With `GATE_QUEUE=on` the gate keeps the line itself and gives ollama one request at a time:
+
+- the one with the lowest guessed cost goes next, same cost means first come first served
+- after 60 s of waiting a request goes next no matter what it costs, so a long summary can't be stuck forever
+- it can't stop a request that already started, so you can still wait behind one expensive request
+- someone who hangs up while waiting is taken out of the line
+
+Not measured yet. The resource attack sends its requests one after another by default, so there's never a row of them to jump over and I don't expect a difference there. `RESOURCE_CONCURRENCY=4` sends them all at once, which is the case the line is for. I'll measure both.
+
 ## Settings
 
 - `GATE_MODE` shadow or enforce (default shadow)
 - `GATE_BUDGET` and `GATE_REFILL` the budget and how much comes back per minute (default 7600 / 7600, where they come from is below)
 - `GATE_MAX_OUTPUT` and `GATE_MAX_CTX` the upper limits (default 512 / 4096)
+- `GATE_QUEUE` off or on (default off)
 
 ## First test (not the real experiment yet)
 
@@ -73,4 +85,5 @@ One more thing that makes the numbers worse than they should be: all 3 users of 
 - The budget is in memory, so it's gone when the gate restarts, and it only works with one process.
 - Users are told apart by IP, same as nginx. Many people behind one IP share one budget (in my lab too, see above).
 - One shadow run. The 20% and the 7600 come from a single 10 minute run of fake users, so they're a starting point, not a real setting.
-- Normal users still wait behind an expensive request that was let through. That's the next step (a priority line where cheap requests go first).
+- Without the line (the default) normal users still wait behind expensive requests that were let through.
+- With `stream: false`, if someone hangs up after their request has started, the gate doesn't notice and ollama finishes the answer for nobody. Everyone in the line waits for it.

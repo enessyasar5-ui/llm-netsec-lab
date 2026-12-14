@@ -140,3 +140,15 @@ def test_budget_fills_up_again():
     assert b.take("a", 300)[0]
     # one user using it up doesn't touch anyone else
     assert b.take("b", 600)[0]
+
+
+def test_queue_slot_is_free_again_after_each_answer(tmp_path):
+    seen = []
+    app = create_app(upstream="http://ollama", mode="shadow", capacity=5000, per_minute=5000,
+                     max_output=512, max_ctx=4096, log_file=str(tmp_path / "gate.jsonl"),
+                     transport=httpx.MockTransport(fake_ollama(seen)), queue="on")
+    client = TestClient(app)
+    for _ in range(3):
+        assert client.post("/api/chat", json=chat("hi")).status_code == 200
+    assert app.state.turns.free == 1
+    assert "waited_ms" in read_log(tmp_path)[-1]
