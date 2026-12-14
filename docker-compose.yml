@@ -228,7 +228,7 @@ services:
         ipv4_address: 172.28.0.40
 
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     profiles: ["monitoring"]
     security_opt:
       - no-new-privileges:true
