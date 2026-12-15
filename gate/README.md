@@ -25,7 +25,7 @@ Ollama works on one request at a time, so a short chat can end up waiting behind
 - it can't stop a request that already started, so you can still wait behind one expensive request
 - someone who hangs up while waiting is taken out of the line
 
-Not measured yet. The resource attack sends its requests one after another by default, so there's never a row of them to jump over and I don't expect a difference there. `RESOURCE_CONCURRENCY=4` sends them all at once, which is the case the line is for. I'll measure both.
+Measured with 5 runs per setting (see `results/RESULTS.md`): when the attacker sends its 4 requests at once, the users' median wait went from 26.9 s to 7.1 s. One after another it went from 9.7 s to 5.6 s, which I didn't expect and can't explain yet. `RESOURCE_CONCURRENCY=4` sends the attack requests all at once.
 
 ## Settings
 

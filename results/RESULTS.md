@@ -1,5 +1,46 @@
 # Results
 
+## The gate's line (14 December 2026)
+
+The gate can keep a line itself and let the cheap requests go first (`GATE_QUEUE=on`, see `gate/README.md`). This is the measurement of that, and only of that: everything went through the gate in shadow mode, so the budget rejected nothing and the only difference between "off" and "on" is the order the requests go to Ollama. The gate still puts its upper limits on the requests (`num_predict` 512, `num_ctx` 4096), so the attack here is weaker than in the runs above and the numbers can't be put next to the ones without the gate.
+
+### What I ran
+
+- 5 conditions x 5 seeds = 25 runs: no attack, and the resource attack (the same 4 requests as before: 2 with a ~5000 token prompt, 2 that make the model write) in 4 versions: one after another (the attacker waits for each answer, like in all earlier runs) or all 4 at the same time (`RESOURCE_CONCURRENCY=4`), each with the line off and on.
+- Same traffic as before: 2 normal users, the attack starts after 60 s, the users stop after 300 s. `OLLAMA_NUM_PARALLEL=1`, same machine and models as the repeated runs, plugged in.
+- Started 14 December 16:39, finished 18:53, no run failed and no user request had an error. Script: `./scripts/run-queue.sh`, the table comes from `analysis/queue_runs.py`.
+
+### The numbers
+
+Mean of the 5 seeds, in brackets the lowest and the highest run. User numbers are for the requests that started while the attack was running (for no attack the same part of the run). Every single value is in [queue.json](queue.json), the full table is [queue.md](queue.md).
+
+| run | user p50 s | user p95 s | user requests | attack lasted s |
+|---|---|---|---|---|
+| no attack | 2.31 (2.27-2.35) | 3.46 (2.53-4.03) | 32.6 | - |
+| one after another, line off | 9.72 (7.21-11.02) | 18.52 (15.97-20.5) | 5.8 | 60.0 |
+| one after another, line on | 5.58 (3.44-6.99) | 10.72 (7.0-14.79) | 5.6 | 40.7 |
+| all at once, line off | 26.92 (20.05-34.25) | 31.78 (29.32-34.98) | 2.0 | 33.3 |
+| all at once, line on | 7.12 (3.23-9.07) | 11.7 (8.38-13.95) | 5.4 | 45.2 |
+
+The same permutation test as before (5 against 5, so the smallest p is 0.008): line off against line on, the users' median and the slowest 5% both gave p = 0.008 for both versions of the attack. Every run with the line on was better than every run with it off.
+
+### What the numbers show
+
+1. When the attacker sends everything at once, the line helps a lot: the users' median went from 26.9 s to 7.1 s, and the slowest 5% from 31.8 to 11.7 s. With the line off, both users were stuck behind the 4 requests the whole time (2 user requests in the whole window, against about 5 with the line on). With the line on they still wait for the one request that is already running, but not for the ones behind it.
+
+2. The line moves the waiting to the attacker. In the same runs the attacker's requests took longer: median 25.7 s instead of 17.4 s, slowest 48.6 s instead of 34.8 s. That's what it's supposed to do, but it also means that a normal user who sends something big gets the same treatment.
+
+3. One after another it helped too (median 9.7 to 5.6 s), and I didn't expect that. I thought there would be no difference, because when the attacker sends one request at a time there is never a row of them to jump over. I don't know why it helped. What I checked: the attacker did about the same work in both (1500 to 1900 tokens written per run, the "on" runs 8% less), so it's not just a lighter attack. What I didn't check: anything about how Ollama behaves when it gets requests one at a time instead of piled up. It's 5 runs against 5, and the ranges only just don't overlap (7.2 against 7.0), so I wouldn't build much on this one.
+
+4. With the line on, a normal user still waits during the attack: median 5.6 to 7.1 s and the slowest 5% 10.7 to 11.7 s, against 2.3 and 3.5 s with no attack. The line can't stop a request that is already running.
+
+### What these numbers don't show
+
+- The line decides with the guess of the cost, and the fake users here always send `num_predict` 150. A normal request without any limit is guessed at 512 tokens and looks as expensive as the attack, so it would go to the back (60 s at most). I didn't test that.
+- No "heavy" normal users (someone who pastes a long text). They would be treated like the attacker. Also not tested.
+- Both normal users have the same IP, shadow mode only, one machine, one model (qwen2.5:0.5b), 4 attack requests per run, and only 2 to 8 user requests inside each attack window, so each run's median rests on very few requests.
+- If someone hangs up after their request already started (and doesn't stream), the gate doesn't notice and Ollama finishes the answer for nobody. Not part of these runs.
+
 ## Repeated runs (10 December 2026)
 
 The first round further down was one run per scenario. One run is an anecdote, not a result, and it turned out one of its numbers was off by about 3 times because of something I didn't control (the laptop was on battery, see below). So I ran everything again, more times and with more settings, and this part is the one I go by now.

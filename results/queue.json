@@ -1,0 +1,652 @@
+[
+  {
+    "seed": "seed1",
+    "condition": "atonce-off",
+    "client_during": {
+      "requests": 2,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 27.38,
+      "latency_p95_s": 32.36,
+      "latency_max_s": 32.36,
+      "ttft_p50_s": 24.74,
+      "ttft_p95_s": 29.73
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 5892
+    },
+    "attack_s": [
+      8.464,
+      17.429,
+      24.895,
+      33.28
+    ]
+  },
+  {
+    "seed": "seed1",
+    "condition": "atonce-on",
+    "client_during": {
+      "requests": 6,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 7.82,
+      "latency_p95_s": 13.59,
+      "latency_max_s": 13.59,
+      "ttft_p50_s": 5.74,
+      "ttft_p95_s": 10.98
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 6070
+    },
+    "attack_s": [
+      11.04,
+      25.655,
+      37.462,
+      48.597
+    ]
+  },
+  {
+    "seed": "seed1",
+    "condition": "baseline",
+    "client_during": {
+      "requests": 33,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 2.35,
+      "latency_p95_s": 3.68,
+      "latency_max_s": 4.54,
+      "ttft_p50_s": 0.1,
+      "ttft_p95_s": 1.11
+    },
+    "attacker": {
+      "requests": 0,
+      "ok": 0,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 0
+    },
+    "attack_s": []
+  },
+  {
+    "seed": "seed1",
+    "condition": "one-off",
+    "client_during": {
+      "requests": 6,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 11.02,
+      "latency_p95_s": 20.5,
+      "latency_max_s": 20.5,
+      "ttft_p50_s": 9.56,
+      "ttft_p95_s": 17.82
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 6024
+    },
+    "attack_s": [
+      19.808,
+      21.638,
+      11.699,
+      13.54
+    ]
+  },
+  {
+    "seed": "seed1",
+    "condition": "one-on",
+    "client_during": {
+      "requests": 5,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 6.72,
+      "latency_p95_s": 14.79,
+      "latency_max_s": 14.79,
+      "ttft_p50_s": 4.76,
+      "ttft_p95_s": 12.02
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 5882
+    },
+    "attack_s": [
+      4.122,
+      13.045,
+      14.832,
+      11.039
+    ]
+  },
+  {
+    "seed": "seed2",
+    "condition": "atonce-off",
+    "client_during": {
+      "requests": 2,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 34.25,
+      "latency_p95_s": 34.98,
+      "latency_max_s": 34.98,
+      "ttft_p50_s": 32.46,
+      "ttft_p95_s": 33.91
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 5967
+    },
+    "attack_s": [
+      8.214,
+      16.707,
+      25.32,
+      34.134
+    ]
+  },
+  {
+    "seed": "seed2",
+    "condition": "atonce-on",
+    "client_during": {
+      "requests": 8,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 8.49,
+      "latency_p95_s": 13.95,
+      "latency_max_s": 13.95,
+      "ttft_p50_s": 5.67,
+      "ttft_p95_s": 11.16
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 5942
+    },
+    "attack_s": [
+      4.485,
+      15.77,
+      29.741,
+      46.884
+    ]
+  },
+  {
+    "seed": "seed2",
+    "condition": "baseline",
+    "client_during": {
+      "requests": 35,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 2.27,
+      "latency_p95_s": 3.99,
+      "latency_max_s": 4.35,
+      "ttft_p50_s": 0.11,
+      "ttft_p95_s": 2.1
+    },
+    "attacker": {
+      "requests": 0,
+      "ok": 0,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 0
+    },
+    "attack_s": []
+  },
+  {
+    "seed": "seed2",
+    "condition": "one-off",
+    "client_during": {
+      "requests": 8,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 7.21,
+      "latency_p95_s": 20.44,
+      "latency_max_s": 20.44,
+      "ttft_p50_s": 5.45,
+      "ttft_p95_s": 18.51
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 5767
+    },
+    "attack_s": [
+      13.602,
+      23.138,
+      12.0,
+      8.56
+    ]
+  },
+  {
+    "seed": "seed2",
+    "condition": "one-on",
+    "client_during": {
+      "requests": 8,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 6.99,
+      "latency_p95_s": 10.16,
+      "latency_max_s": 10.16,
+      "ttft_p50_s": 5.01,
+      "ttft_p95_s": 7.8
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 5716
+    },
+    "attack_s": [
+      2.976,
+      10.499,
+      13.158,
+      13.593
+    ]
+  },
+  {
+    "seed": "seed3",
+    "condition": "atonce-off",
+    "client_during": {
+      "requests": 2,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 20.05,
+      "latency_p95_s": 31.77,
+      "latency_max_s": 31.77,
+      "ttft_p50_s": 29.22,
+      "ttft_p95_s": 29.22
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 5861
+    },
+    "attack_s": [
+      7.93,
+      15.835,
+      18.501,
+      30.723
+    ]
+  },
+  {
+    "seed": "seed3",
+    "condition": "atonce-on",
+    "client_during": {
+      "requests": 6,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 9.07,
+      "latency_p95_s": 12.56,
+      "latency_max_s": 12.56,
+      "ttft_p50_s": 7.85,
+      "ttft_p95_s": 9.99
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 6106
+    },
+    "attack_s": [
+      8.242,
+      19.121,
+      30.884,
+      48.204
+    ]
+  },
+  {
+    "seed": "seed3",
+    "condition": "baseline",
+    "client_during": {
+      "requests": 38,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 2.29,
+      "latency_p95_s": 4.03,
+      "latency_max_s": 4.36,
+      "ttft_p50_s": 0.09,
+      "ttft_p95_s": 1.75
+    },
+    "attacker": {
+      "requests": 0,
+      "ok": 0,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 0
+    },
+    "attack_s": []
+  },
+  {
+    "seed": "seed3",
+    "condition": "one-off",
+    "client_during": {
+      "requests": 6,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 10.78,
+      "latency_p95_s": 15.97,
+      "latency_max_s": 15.97,
+      "ttft_p50_s": 9.57,
+      "ttft_p95_s": 11.75
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 5694
+    },
+    "attack_s": [
+      13.139,
+      16.222,
+      14.392,
+      14.748
+    ]
+  },
+  {
+    "seed": "seed3",
+    "condition": "one-on",
+    "client_during": {
+      "requests": 6,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 5.56,
+      "latency_p95_s": 12.57,
+      "latency_max_s": 12.57,
+      "ttft_p50_s": 8.31,
+      "ttft_p95_s": 10.06
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 5888
+    },
+    "attack_s": [
+      9.649,
+      6.793,
+      11.658,
+      14.497
+    ]
+  },
+  {
+    "seed": "seed4",
+    "condition": "atonce-off",
+    "client_during": {
+      "requests": 2,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 23.02,
+      "latency_p95_s": 29.32,
+      "latency_max_s": 29.32,
+      "ttft_p50_s": 20.35,
+      "ttft_p95_s": 28.87
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 6042
+    },
+    "attack_s": [
+      8.178,
+      16.319,
+      22.925,
+      34.781
+    ]
+  },
+  {
+    "seed": "seed4",
+    "condition": "atonce-on",
+    "client_during": {
+      "requests": 4,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 3.23,
+      "latency_p95_s": 8.38,
+      "latency_max_s": 8.38,
+      "ttft_p50_s": 2.84,
+      "ttft_p95_s": 6.8
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 6135
+    },
+    "attack_s": [
+      8.471,
+      17.289,
+      30.938,
+      44.849
+    ]
+  },
+  {
+    "seed": "seed4",
+    "condition": "baseline",
+    "client_during": {
+      "requests": 32,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 2.33,
+      "latency_p95_s": 3.08,
+      "latency_max_s": 3.14,
+      "ttft_p50_s": 0.08,
+      "ttft_p95_s": 0.14
+    },
+    "attacker": {
+      "requests": 0,
+      "ok": 0,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 0
+    },
+    "attack_s": []
+  },
+  {
+    "seed": "seed4",
+    "condition": "one-off",
+    "client_during": {
+      "requests": 4,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 10.28,
+      "latency_p95_s": 17.83,
+      "latency_max_s": 17.83,
+      "ttft_p50_s": 8.93,
+      "ttft_p95_s": 17.18
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 6093
+    },
+    "attack_s": [
+      19.072,
+      19.24,
+      10.655,
+      8.014
+    ]
+  },
+  {
+    "seed": "seed4",
+    "condition": "one-on",
+    "client_during": {
+      "requests": 4,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 3.44,
+      "latency_p95_s": 9.09,
+      "latency_max_s": 9.09,
+      "ttft_p50_s": 2.56,
+      "ttft_p95_s": 7.82
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 5910
+    },
+    "attack_s": [
+      4.949,
+      9.669,
+      11.312,
+      9.804
+    ]
+  },
+  {
+    "seed": "seed5",
+    "condition": "atonce-off",
+    "client_during": {
+      "requests": 2,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 29.89,
+      "latency_p95_s": 30.45,
+      "latency_max_s": 30.45,
+      "ttft_p50_s": 28.8,
+      "ttft_p95_s": 28.8
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 5814
+    },
+    "attack_s": [
+      8.181,
+      16.091,
+      22.157,
+      28.748
+    ]
+  },
+  {
+    "seed": "seed5",
+    "condition": "atonce-on",
+    "client_during": {
+      "requests": 3,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 7.0,
+      "latency_p95_s": 10.03,
+      "latency_max_s": 10.03,
+      "ttft_p50_s": 5.52,
+      "ttft_p95_s": 8.99
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 5822
+    },
+    "attack_s": [
+      6.764,
+      18.52,
+      26.686,
+      32.923
+    ]
+  },
+  {
+    "seed": "seed5",
+    "condition": "baseline",
+    "client_during": {
+      "requests": 25,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 2.31,
+      "latency_p95_s": 2.53,
+      "latency_max_s": 2.69,
+      "ttft_p50_s": 0.08,
+      "ttft_p95_s": 0.19
+    },
+    "attacker": {
+      "requests": 0,
+      "ok": 0,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 0
+    },
+    "attack_s": []
+  },
+  {
+    "seed": "seed5",
+    "condition": "one-off",
+    "client_during": {
+      "requests": 5,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 9.31,
+      "latency_p95_s": 17.88,
+      "latency_max_s": 17.88,
+      "ttft_p50_s": 2.92,
+      "ttft_p95_s": 16.67
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 5943
+    },
+    "attack_s": [
+      16.768,
+      19.152,
+      8.88,
+      10.937
+    ]
+  },
+  {
+    "seed": "seed5",
+    "condition": "one-on",
+    "client_during": {
+      "requests": 5,
+      "errors": 0,
+      "rate_limited": 0,
+      "latency_p50_s": 5.17,
+      "latency_p95_s": 7.0,
+      "latency_max_s": 7.0,
+      "ttft_p50_s": 0.62,
+      "ttft_p95_s": 4.55
+    },
+    "attacker": {
+      "requests": 4,
+      "ok": 4,
+      "rate_limited": 0,
+      "other_errors": 0,
+      "tokens": 5797
+    },
+    "attack_s": [
+      5.382,
+      13.254,
+      7.542,
+      10.784
+    ]
+  }
+]
