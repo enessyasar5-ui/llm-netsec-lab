@@ -3,7 +3,8 @@
 # results/runs/<scenario>-<target>/ with the client, attacker, nginx and suricata logs.
 #
 # scenarios: baseline (only normal users), flood, resource
-# targets:   direct (users and attacker talk to ollama) and ratelimit (through nginx)
+# targets:   direct (users and attacker talk to ollama), ratelimit (through nginx)
+#            and gate (through my gate, see run-queue.sh)
 #
 # Every run: start suricata + nginx fresh, start the normal users, wait
 # ATTACK_DELAY seconds, run the attack, wait for the users to finish.
@@ -28,6 +29,7 @@ for target in $TARGETS; do
   case "$target" in
     direct)    url=http://llm-server:11434 ;;
     ratelimit) url=http://ratelimit:8080 ;;
+    gate)      url=http://gate:8000 ;;
     *) echo "unknown target $target"; exit 1 ;;
   esac
   for scenario in $SCENARIOS; do
@@ -35,11 +37,14 @@ for target in $TARGETS; do
     dir="$RUNS_DIR/$name"
     echo "=== $name"
     rm -rf "$dir"
-    mkdir -p "$dir/nginx" "$dir/suricata"
+    mkdir -p "$dir/nginx" "$dir/suricata" "$dir/gate"
     export LOG_DIR="./$dir" TARGET="$url" SEED
 
     # fresh sensor and nginx so their logs only have this run in them
-    docker compose up -d --force-recreate --wait sensor ratelimit > /dev/null 2>&1
+    # a fresh gate too, so its budgets start full and it writes into this folder
+    extra=""
+    if [ "$target" = gate ]; then extra=gate; fi
+    docker compose up -d --force-recreate --wait sensor ratelimit $extra > /dev/null 2>&1
     sleep 5
 
     start=$(date +%s.%N)
@@ -68,7 +73,8 @@ for target in $TARGETS; do
     cat > "$dir/meta.json" <<EOF
 {"name": "$name", "scenario": "$scenario", "target": "$target",
  "start": $start, "attack_start": $attack_start, "attack_end": $attack_end, "end": $end,
- "duration": $DURATION, "attack_delay": $ATTACK_DELAY, "seed": "$SEED", "parallel": "${OLLAMA_NUM_PARALLEL:-1}"}
+ "duration": $DURATION, "attack_delay": $ATTACK_DELAY, "seed": "$SEED", "parallel": "${OLLAMA_NUM_PARALLEL:-1}",
+ "queue": "${GATE_QUEUE:-off}", "concurrency": "${RESOURCE_CONCURRENCY:-1}"}
 EOF
   done
 done
